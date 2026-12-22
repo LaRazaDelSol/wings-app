@@ -48,8 +48,8 @@ TEST(InstallHint, MatchesInstallSelectionFailuresOnly)
     EXPECT_FALSE(looks_like_install_failure(""));
     const std::string hint = install_failure_hint("multiple installable packages");
     EXPECT_EQ(hint,
-              "Pegasus could not decide what to install from this archive. Files may have been removed by "
-              "Pegasus. Open Files to look, or install manually.");
+              "Wings DL could not decide what to install from this archive. Files may have been removed by "
+              "Wings DL. Open Files to look, or install manually.");
     EXPECT_TRUE(install_failure_hint("disk full").empty());
 }
 

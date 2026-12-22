@@ -30,6 +30,9 @@ namespace orbit
 
 inline constexpr const char *kPegasusReleasesUrl =
     "https://api.github.com/repos/pegasus-ps5/pegasus-dl/releases?per_page=10";
+// Fallback when newer native-v2.x releases push the last ELF payload release off page 1.
+inline constexpr const char *kPegasusPinnedReleaseUrl =
+    "https://api.github.com/repos/pegasus-ps5/pegasus-dl/releases/tags/v1.11.0";
 inline constexpr const char *kPegasusAssetName = "pegasus_dl.elf";
 inline constexpr std::size_t kPegasusDownloadCap = 64u << 20;
 inline constexpr std::size_t kPegasusReleasesCap = 1u << 20;
@@ -132,7 +135,13 @@ class PegasusDownloader
                                       const PegasusDownloadHooks &hooks) = 0; // worker; blocks
 };
 
+// The *error of send_file_to_loopback when nothing listens on the port: no byte reached a loader, so
+// this one failure (and only this one) is safe to retry.
+inline constexpr const char *kLoaderRefused = "connection refused";
+
 // Plain TCP, IPv4 loopback only: streams the file at `path` to host:port and closes. False with *error.
+// One send at a time in the whole app: the Pegasus DL send and the update helper's send never overlap
+// on the payload loader's port (a second caller waits for the first to close its connection).
 bool send_file_to_loopback(const std::string &host, std::uint16_t port, const std::string &path,
                            const std::function<void(std::uint64_t)> &progress, std::string *error);
 

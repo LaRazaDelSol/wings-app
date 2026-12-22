@@ -476,6 +476,10 @@ bool send_file_to_loopback(const std::string &host, std::uint16_t port, const st
     };
     if (host != "127.0.0.1")
         return fail("only 127.0.0.1 is allowed");
+    // Two payloads streaming into the loader at once (Pegasus DL and the update helper) is the
+    // contention to avoid: the second caller waits until the first connection is closed.
+    static Mutex loader_mutex;
+    Lock loader_lock(loader_mutex);
     FILE *file = std::fopen(path.c_str(), "rb");
     if (file == nullptr)
         return fail("the downloaded file could not be opened");
@@ -501,7 +505,7 @@ bool send_file_to_loopback(const std::string &host, std::uint16_t port, const st
         const bool refused = errno == ECONNREFUSED;
         close(fd);
         std::fclose(file);
-        return fail(refused ? "connection refused" : "connect failed");
+        return fail(refused ? kLoaderRefused : "connect failed");
     }
     std::uint64_t sent = 0;
     char chunk[64 * 1024];
@@ -782,6 +786,16 @@ void PegasusManager::run_check()
         std::string why;
         if (!parse_pegasus_releases(r.body, &list, &why))
             error = tr("The release list could not be read");
+        else if (pick_latest_pegasus_release(list) == nullptr && config_.docs != nullptr)
+        {
+            const DocResult pinned = config_.docs->get(kPegasusPinnedReleaseUrl, kPegasusReleasesCap);
+            if (pinned.error.empty() && pinned.status == 200 && !pinned.body.empty())
+            {
+                std::vector<PegasusRelease> fallback;
+                if (parse_pegasus_releases("[" + pinned.body + "]", &fallback, nullptr) && !fallback.empty())
+                    list.insert(list.end(), fallback.begin(), fallback.end());
+            }
+        }
     }
     Lock l(mutex_);
     if (cancel_)
@@ -1062,15 +1076,10 @@ std::string PegasusManager::apply_experimental_patch(const std::string &stock_pa
         std::vector<std::uint8_t> patched =
             pegasus_patch::apply(bytes, pegasus_patch::builtin_catalogue(), &result);
         bytes.clear();
-        bytes.shrink_to_fit(); // one fewer ~20MB buffer alive during apply_structural's own copy
-        // P1 (the structural writer-thread patch) runs on whatever P0 produced; the two touch
-        // disjoint regions of the file, so order does not matter. Independent of whether P0
-        // matched - either, both or neither may apply to a given build.
-        pegasus_patch::StructuralResult structural;
-        patched = pegasus_patch::apply_structural(patched, pegasus_patch::builtin_structural_catalogue(), &structural);
-        std::vector<std::string> applied = result.applied;
-        if (structural.changed)
-            applied.push_back(structural.id);
+        bytes.shrink_to_fit();
+        // P1 (apply_structural / p1-writer-thread) is intentionally disabled: mutating PT_LOAD #0
+        // and call sites is incompatible with updated elfldr v0.27-v0.28 + kstuff-ng v1.05 on 13.00 FW.
+        const std::vector<std::string> &applied = result.applied;
         if (applied.empty())
         {
             *note = tr("experimental patch: no catalogue entry matched this exact build, sent unchanged");
@@ -1138,7 +1147,7 @@ void PegasusManager::run_send(std::string path, std::string note)
             Lock l(mutex_);
             if (cancel_)
                 return;
-            status_.fail = error == "connection refused" ? PegasusFail::no_loader : PegasusFail::send;
+            status_.fail = error == kLoaderRefused ? PegasusFail::no_loader : PegasusFail::send;
         }
         finish(tr("Could not send to the payload loader at {where} ({reason}). Send the file with your usual "
                   "payload sender instead.",

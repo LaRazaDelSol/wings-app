@@ -514,7 +514,7 @@ TEST_F(WingsInstallRig, NoHelperShowsTheManualSteps)
     attach();
     const WingsInstallStatus s = download();
     EXPECT_EQ(s.phase, WingsInstallPhase::manual);
-    EXPECT_NE(s.message.find("Connection refused"), std::string::npos);
+    EXPECT_NE(s.message.find(kLoaderRefused), std::string::npos);
     const WingsFlowSnapshot snap = wings_flow_snapshot(newer_status(release_), s);
     EXPECT_EQ(snap.state, WingsFlowState::manual);
     bool names_url = false;

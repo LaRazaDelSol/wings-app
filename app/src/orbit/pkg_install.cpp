@@ -253,7 +253,7 @@ void PkgInstallModel::observe_queue(const std::vector<PkgJobSeen> &jobs)
         {
             if (seen->destination.empty())
             {
-                fail(e, tr("Pegasus DL did not say where the file is"));
+                fail(e, tr("Wings DL did not say where the file is"));
             }
             else
             {
@@ -365,7 +365,7 @@ void PkgInstallModel::install_started(const std::string &job_id, bool ok,
             log("job " + job_id + ": another install is running; waiting");
             return;
         }
-        fail(*e, error.empty() ? std::string(tr("Pegasus DL refused the install")) : error);
+        fail(*e, error.empty() ? std::string(tr("Wings DL refused the install")) : error);
         return;
     }
     e->op_id = "any";
@@ -393,7 +393,7 @@ void PkgInstallModel::observe_ops(const std::vector<PkgOpSeen> &ops)
         if (op == nullptr)
         {
             if (++e.missing_polls >= kMissingPollsBeforeFail)
-                fail(e, tr("Pegasus DL lost track of the install"));
+                fail(e, tr("Wings DL lost track of the install"));
             continue;
         }
         e.missing_polls = 0;

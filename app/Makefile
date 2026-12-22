@@ -44,21 +44,21 @@ RUNTIME_INPUTS := tools/rebuild-libc.sh tools/build-host-tools.sh tools/ninja-bu
 	$(wildcard tooling/native/runtime/*.txt)
 
 .PHONY: app ffpkg ffpfsc packages deps opengl libc preview test fonts clean distclean help \
-	helper helper-test
+	helper helper-test backend backend-test
 
-app: $(RUNTIME) opengl helper
+app: $(RUNTIME) opengl helper backend
 	@printf '%s\n' '==> [app] Compiling, linking, signing and assembling the app folder'
 	@bash tools/build.sh Folder
 
-ffpkg: $(RUNTIME) opengl helper
+ffpkg: $(RUNTIME) opengl helper backend
 	@printf '%s\n' '==> [ffpkg] Building the app folder and its UFS2 image'
 	@bash tools/build.sh Ffpkg
 
-ffpfsc: $(RUNTIME) opengl helper
+ffpfsc: $(RUNTIME) opengl helper backend
 	@printf '%s\n' '==> [ffpfsc] Building the app folder and its compressed image'
 	@bash tools/build.sh Ffpfsc
 
-packages: $(RUNTIME) opengl helper
+packages: $(RUNTIME) opengl helper backend
 	@bash tools/build.sh All
 
 # The update helper (helper/): a payload the app sends to the console's ELF loader to place a
@@ -102,6 +102,49 @@ build/helper/helper-test: $(HELPER_CORE) $(HELPER_HEADERS) tests/helper/helper_t
 helper-test: build/helper/helper-test
 	@./build/helper/helper-test
 
+# Native Wings download/catalog/file-manager backend (backend/): bundled as
+# /app0/assets/backend/wings-backend.elf and launched via elfldr on 127.0.0.1:9021.
+BACKEND_CORE := backend/util.c backend/server.c backend/http_client.c backend/config.c \
+	backend/mounts.c backend/catalog.c backend/download.c backend/extract.c \
+	backend/debrid.c backend/browser.c backend/resolver.c backend/pkg_proxy.c backend/queue.c backend/files.c \
+	backend/appdb.c backend/pkg_install.c backend/router.c third_party/cjson/cJSON.c
+BACKEND_HEADERS := $(wildcard backend/*.h) third_party/cjson/cJSON.h build/backend/ca.h
+BACKEND_CFLAGS := -std=c11 -O2 -Wall -Wextra -Werror -D_FILE_OFFSET_BITS=64 \
+	-Ibackend -Ithird_party/cjson -Ibuild/backend
+BACKEND_LIBS := -l:libcurl.a -l:libpsl.a -l:libarchive.a -l:libsqlite3.a \
+	-l:libssl.a -l:libcrypto.a -l:liblzma.a -l:libbz2.a -l:libzstd.a -l:libz.a -lpthread -lm
+BACKEND_ELF := assets/backend/wings-backend.elf
+# Source hash: reported by /api/health "build" and shipped as assets/backend/build.txt, so the app
+# replaces a resident backend from an older Wings (same code = same stamp = no restart).
+BACKEND_BUILD := $(shell cat backend/*.c backend/*.h 2>/dev/null | sha256sum | cut -c1-16)
+
+backend: $(BACKEND_ELF)
+
+build/backend/ca.h: assets/ca-bundle.crt
+	@mkdir -p $(@D)
+	@{ printf 'static const char wings_backend_ca[] =\n'; \
+	   sed -e 's/\r$$//' -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/^/"/' -e 's/$$/\\n"/' $<; \
+	   printf ';\n'; } > $@
+
+$(BACKEND_ELF): backend/main.c $(BACKEND_CORE) $(BACKEND_HEADERS) Makefile
+	@printf '%s\n' '==> [backend] Building the native Wings backend payload'
+	@mkdir -p $(@D)
+	LLVM_CONFIG=$${LLVM_CONFIG:-$$(command -v llvm-config-18)} $(HELPER_SDK)/bin/prospero-clang $(BACKEND_CFLAGS) -Wno-unreachable-code-generic-assoc \
+		-DWINGS_BACKEND_BUILD='"$(BACKEND_BUILD)"' \
+		-I$(HELPER_SYSROOT)/include backend/main.c $(BACKEND_CORE) -o $@ \
+		-L$(HELPER_SYSROOT)/lib $(BACKEND_LIBS)
+	@printf '%s\n' '$(BACKEND_BUILD)' > $(@D)/build.txt
+	LLVM_CONFIG=$${LLVM_CONFIG:-$$(command -v llvm-config-18)} $(HELPER_SDK)/bin/prospero-strip --strip-debug $@
+
+build/backend/backend-test: $(BACKEND_CORE) $(BACKEND_HEADERS) tests/backend/backend_test.c Makefile
+	@mkdir -p $(@D)
+	$(HELPER_HOST_CC) $(BACKEND_CFLAGS) -g -D_DEFAULT_SOURCE -DWINGS_BACKEND_TEST \
+		-fsanitize=address,undefined -fno-sanitize-recover=undefined \
+		$(BACKEND_CORE) tests/backend/backend_test.c -o $@ -lcurl -larchive -lsqlite3 -lssl -lcrypto -lpthread -lm
+
+backend-test: build/backend/backend-test
+	@./build/backend/backend-test
+
 deps:
 	@bash tools/setup-test-dependencies.sh >/dev/null
 	@bash tools/setup-native-dependencies.sh
@@ -132,7 +175,7 @@ fonts:
 
 clean:
 	@rm -rf -- build dist
-	@rm -f -- $(RUNTIME) $(HELPER_ELF)
+	@rm -f -- $(RUNTIME) $(HELPER_ELF) $(BACKEND_ELF) assets/backend/build.txt
 
 distclean: clean
 	@rm -rf -- .deps
@@ -145,4 +188,6 @@ help:
 	  'make test       Host unit tests (sanitizers on)' \
 	  'make helper     Build the update helper payload (assets/helper/wings-helper.elf)' \
 	  'make helper-test  Host tests of the update helper' \
+	  'make backend      Build the native backend payload (assets/backend/wings-backend.elf)' \
+	  'make backend-test Host tests of the native backend' \
 	  'make fonts      Rebake the Inter SDF fonts'

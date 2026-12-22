@@ -128,7 +128,7 @@ std::string format_diagnostics(const DiagnosticsInput &in)
     line(std::string("  looks right:     ") + yes(plausible) +
          (plausible ? "" : "   <- a wrong date makes every HTTPS certificate look expired"));
     line("");
-    line("Pegasus DL");
+    line("Wings DL");
     line("  state:           " + in.link);
     line("  address:         " + in.endpoint);
     line("  version:         " + (in.pegasus_version.empty() ? std::string("-") : in.pegasus_version));

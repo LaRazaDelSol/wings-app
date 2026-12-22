@@ -866,7 +866,7 @@ void FolderAsk::update(Context &ctx, const hui::InputFrame &input, float dt, hui
                 if (!r.ok())
                 {
                     (void)ctx.folder_gate.take_pending();
-                    notice_.notice(tr("Pegasus DL did not accept that"), r.error);
+                    notice_.notice(tr("Wings DL did not accept that"), r.error);
                     return;
                 }
                 ctx.store.apply_settings(r.value);

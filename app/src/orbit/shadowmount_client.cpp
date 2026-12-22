@@ -62,7 +62,18 @@ bool open_reply(const http::Response &response, bool *reached, std::string *erro
 
 ShadowMountConfig parse_shadowmount_config(std::string_view ini)
 {
+    const auto lower_copy = [](std::string_view s)
+    {
+        std::string out(s);
+        for (char &c : out)
+            c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+        return out;
+    };
+
     ShadowMountConfig config;
+    bool api_enabled = true;
+    bool port_valid = true;
+    std::string section;
     std::size_t at = 0;
     while (at < ini.size())
     {
@@ -73,28 +84,42 @@ ShadowMountConfig parse_shadowmount_config(std::string_view ini)
         at = end + 1;
         if (line.empty() || line.front() == ';' || line.front() == '#')
             continue;
+        if (line.front() == '[')
+        {
+            const std::size_t close = line.find(']');
+            if (close != std::string_view::npos)
+                section = lower_copy(trim(line.substr(1, close - 1)));
+            continue;
+        }
         const std::size_t eq = line.find('=');
         if (eq == std::string_view::npos)
             continue;
-        const std::string_view key = trim(line.substr(0, eq));
-        const std::string_view value = first_word(line.substr(eq + 1));
-        if (key == "api_enabled")
+        const std::string key = lower_copy(trim(line.substr(0, eq)));
+        const std::string value = lower_copy(first_word(line.substr(eq + 1)));
+        const bool is_enabled_key = key == "api_enabled" || (section == "api" && key == "enabled");
+        const bool is_port_key = key == "api_port" || (section == "api" && key == "port");
+        if (is_enabled_key)
         {
             if (value == "0" || value == "false" || value == "no" || value == "off")
-                config.enabled = false;
+                api_enabled = false;
+            else if (value == "1" || value == "true" || value == "yes" || value == "on")
+                api_enabled = true;
         }
-        else if (key == "api_port")
+        else if (is_port_key)
         {
             // Like Orbit Store: a port that is not a plain 1..65535 number means no API.
-            const std::string text(value);
             char *stop = nullptr;
-            const long n = std::strtol(text.c_str(), &stop, 10);
-            if (text.empty() || *stop != '\0' || n < 1 || n > 65535)
-                config.enabled = false;
+            const long n = std::strtol(value.c_str(), &stop, 10);
+            if (value.empty() || *stop != '\0' || n < 1 || n > 65535)
+                port_valid = false;
             else
+            {
+                port_valid = true;
                 config.port = static_cast<int>(n);
+            }
         }
     }
+    config.enabled = api_enabled && port_valid;
     return config;
 }
 

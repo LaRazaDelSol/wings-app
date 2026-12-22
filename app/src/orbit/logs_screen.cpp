@@ -87,7 +87,7 @@ std::vector<std::string> LogsScreen::diagnostics_lines() const
         const Snapshot &s = ctx_.store.state();
         text = "Wings diagnostics\n";
         text += "App          version " + (ctx_.app_version.empty() ? std::string("-") : ctx_.app_version) + "\n";
-        text += "Pegasus DL   state " +
+        text += "Wings DL     state " +
                 std::string(s.link == Link::online ? "online" : (s.link == Link::offline ? "waiting" : "connecting")) +
                 ", address " + s.endpoint + "\n";
         if (s.have_info)
@@ -140,10 +140,10 @@ void LogsScreen::open_menu()
         level_ == Level::errors ? std::string(tr("Current")) : std::string(), !diagnostics_);
     add("follow", follow_ ? tr("Pause following") : tr("Follow the newest line"),
         tr("While following, the list stays at the newest line"), {}, !diagnostics_);
-    add("view", diagnostics_ ? tr("Show Pegasus DL's log") : tr("Show Wings diagnostics"),
+    add("view", diagnostics_ ? tr("Show Wings DL's log") : tr("Show Wings diagnostics"),
         tr("The report this app writes about itself"));
-    add("clear", tr("Clear Pegasus DL's log\xE2\x80\xA6"),
-        tr("Empties the log held by Pegasus DL"), {}, !diagnostics_);
+    add("clear", tr("Clear Wings DL's log\xE2\x80\xA6"),
+        tr("Empties the log held by Wings DL"), {}, !diagnostics_);
     list_.open(tr("Logs"), tr("Choose a level, pause, or clear"), std::move(items),
                ListDialog::Mode::single);
 }
@@ -185,7 +185,7 @@ Intent LogsScreen::update(const InputFrame &input, float dt, Feedback &feedback,
                     return;
                 }
                 ctx_.store.clear_logs_local();
-                toast_ = tr("Pegasus DL's log cleared");
+                toast_ = tr("Wings DL's log cleared");
             });
     }
     if (confirmed != ConfirmDialog::Result::none)
@@ -211,8 +211,8 @@ Intent LogsScreen::update(const InputFrame &input, float dt, Feedback &feedback,
             else if (code == "clear")
             {
                 pending_ = Pending::clear;
-                confirm_.open(tr("Clear Pegasus DL's log?"),
-                              tr("The log lines held by Pegasus DL are removed. Downloads and "
+                confirm_.open(tr("Clear Wings DL's log?"),
+                              tr("The log lines held by Wings DL are removed. Downloads and "
                                  "settings are not affected."),
                               tr("Clear"), tr("Keep"), true);
             }
@@ -367,7 +367,7 @@ void LogsScreen::draw(Frame &frame, bool focused) const
         list.pop_clip();
     }
     if (ctx_.store.lane_state(Store::lane_admin).busy)
-        draw_busy(ctx_, frame.overlay, with_stop_hint(tr("Asking Pegasus DL\xE2\x80\xA6")).c_str());
+        draw_busy(ctx_, frame.overlay, with_stop_hint(tr("Asking Wings DL\xE2\x80\xA6")).c_str());
     confirm_.draw(ctx_, frame);
     list_.draw(ctx_, frame);
 }
@@ -375,7 +375,7 @@ void LogsScreen::draw(Frame &frame, bool focused) const
 std::vector<hui::ui::Hint> LogsScreen::hints() const
 {
     std::vector<hui::ui::Hint> items = {{hui::ui::Button::cross, tr("Options")},
-                                        {hui::ui::Button::triangle, diagnostics_ ? tr("Pegasus log") : tr("Diagnostics")}};
+                                        {hui::ui::Button::triangle, diagnostics_ ? tr("Wings DL log") : tr("Diagnostics")}};
     if (!diagnostics_)
         items.push_back({hui::ui::Button::square, follow_ ? tr("Pause") : tr("Follow")});
     items.push_back({hui::ui::Button::l1, tr("Tabs"), hui::ui::Button::r1});

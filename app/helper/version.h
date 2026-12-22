@@ -15,7 +15,7 @@
  * with -DWINGS_HELPER_BUILD for one build only: the helper and the app must see the same value
  * (tests/unit/wings_helper_client_test.cpp checks the app side). */
 #ifndef WINGS_HELPER_BUILD
-#define WINGS_HELPER_BUILD "1.0.5"
+#define WINGS_HELPER_BUILD "1.0.6"
 #endif
 /* 2: download and install are separate routes; install only places a downloaded file. */
 #define WINGS_HELPER_API 2

@@ -3,6 +3,7 @@
 //
 // Adapted from Orbit Store's views.cpp (GPL-3.0-or-later).
 
+#include "orbit/native_backend.hpp"
 #include "orbit/screens.hpp"
 #include "orbit/spinner_arc.hpp"
 
@@ -66,17 +67,53 @@ void draw_waiting(Context &ctx, hui::gfx::DrawList &list, float top)
         list.image(ctx.loader_mark, {x, y, size, size}, hui::gfx::kFullUv,
                    ui::Color::rgb(0xffffff, 0.85f));
     const std::string title =
-        connecting ? std::string(tr("Connecting to Pegasus DL\xE2\x80\xA6"))
-                   : tr("Waiting for Pegasus DL ({endpoint})", {{"endpoint", state.endpoint}});
+        connecting ? std::string(tr("Connecting to Wings DL\xE2\x80\xA6"))
+                   : tr("Waiting for Wings DL ({endpoint})", {{"endpoint", state.endpoint}});
     ui::text(list, type.light, title, 960.0f, y + size + 80.0f, 44.0f, ui::color::text,
              ui::Align::center);
+    if (native_backend_bundled())
+    {
+        // Built-in backend: what the supervisor is doing, and always a visible way to start it
+        // (Cross; app.cpp sends the request). It also restarts by itself.
+        const BackendSupervision sup = backend_supervision();
+        const float line_y = y + size + 136.0f;
+        std::string line;
+        if (sup.phase == BackendPhase::failed)
+            line = sup.detail.empty() ? std::string(tr("The backend did not start."))
+                                      : tr("The backend did not start: {reason}", {{"reason", sup.detail}});
+        else if (sup.phase == BackendPhase::starting)
+            line = tr("Starting the backend\xE2\x80\xA6");
+        else if (sup.phase == BackendPhase::online)
+            line = tr("The backend is running. Connecting\xE2\x80\xA6");
+        else
+            line = sup.detail.empty() ? std::string(tr("Checking the backend\xE2\x80\xA6"))
+                                      : tr("Last try: {reason}. Trying again.", {{"reason", sup.detail}});
+        const bool busy = sup.phase == BackendPhase::starting || sup.phase == BackendPhase::online;
+        if (busy)
+        {
+            const float w = type.regular.measure(line, 21.0f);
+            const float left = 960.0f - (w + 26.0f) * 0.5f;
+            draw_spinner_arc(list, left + 9.0f, line_y - 7.0f, 9.0f, ctx.clock, ui::color::text2);
+            ui::text(list, type.regular, line, left + 26.0f, line_y, 21.0f, ui::color::text3);
+        }
+        else
+        {
+            ui::text_fit(list, type.regular, line, 960.0f, line_y, 21.0f, 1500.0f, ui::color::text3,
+                         ui::Align::center);
+        }
+        const char *label = tr("Start the backend");
+        const float bw = ui::button_width(type, label);
+        ui::button(list, type, {960.0f - bw * 0.5f, line_y + 34.0f, bw, ui::kButtonHeight}, label,
+                   ui::ButtonKind::primary, busy ? 0.0f : 1.0f, !busy);
+        return;
+    }
     if (ctx.offer_showing)
     {
         // The choices below say how to get it; a raw socket error would only confuse here.
         if (ctx.offer_grace)
         {
             // Inside the grace: a small spinner and a plain line, no judgement yet.
-            const char *looking = tr("Looking for Pegasus DL...");
+            const char *looking = tr("Looking for Wings DL...");
             const float w = type.regular.measure(looking, 21.0f);
             const float left = 960.0f - (w + 26.0f) * 0.5f;
             draw_spinner_arc(list, left + 9.0f, y + size + 136.0f - 7.0f, 9.0f, ctx.clock, ui::color::text2);
@@ -84,12 +121,12 @@ void draw_waiting(Context &ctx, hui::gfx::DrawList &list, float top)
             return;
         }
         ui::text(list, type.regular,
-                 tr("Pegasus DL is not answering yet. That is normal until it is started."), 960.0f,
+                 tr("Wings DL is not answering yet. That is normal until it is started."), 960.0f,
                  y + size + 136.0f, 21.0f, ui::color::text3, ui::Align::center);
         return;
     }
     ui::text(list, type.regular,
-             tr("Need it? Settings > Pegasus DL > Get Pegasus DL. Wings only downloads it when you ask."),
+             tr("Need it? Settings > Wings DL > Get Pegasus DL. Wings only downloads it when you ask."),
              960.0f, y + size + 136.0f, 21.0f, ui::color::text3, ui::Align::center);
     if (!state.link_error.empty())
         ui::text(list, type.regular, state.link_error, 960.0f, y + size + 172.0f, 21.0f,

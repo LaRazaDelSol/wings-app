@@ -6,6 +6,7 @@
 
 #include "orbit/http.hpp"
 #include "orbit/json.hpp"
+#include "orbit/pegasus_manager.hpp" // kLoaderRefused
 #include "orbit/wings_helper_client.hpp"
 
 #include <cstdint>
@@ -125,7 +126,12 @@ class FakeWingsHelper final : public http::Transport
             sent.push_back(path);
             if (!loader_up)
             {
-                *why = "Connection refused";
+                *why = kLoaderRefused; // what send_file_to_loopback says
+                return false;
+            }
+            if (!send_error.empty())
+            {
+                *why = send_error; // the loader took the connection, then the send broke
                 return false;
             }
             running = true;
@@ -184,6 +190,7 @@ class FakeWingsHelper final : public http::Transport
     bool frozen = false; // true: status reads do not move the phase on
     bool running = false;
     bool loader_up = true;
+    std::string send_error; // set: the send fails after connecting (not a refusal)
     int api = kWingsHelperApi; // 2, from app/helper/version.h
     std::string build = kWingsHelperBuild;
     std::string shipped_build = kWingsHelperBuild;

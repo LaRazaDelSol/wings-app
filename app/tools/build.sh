@@ -257,6 +257,12 @@ done
     echo "assets/helper/wings-helper.elf is missing: run 'make helper' first" >&2
     exit 1
 }
+# Wings: the native download/catalog/file-manager backend payload (built by `make backend` into
+# assets/backend/) ships with every package and is auto-launched by the app.
+[[ -s $app/assets/backend/wings-backend.elf ]] || {
+    echo "assets/backend/wings-backend.elf is missing: run 'make backend' first" >&2
+    exit 1
+}
 # Wings: the interface catalogues live in wings/i18n (one level above app/),
 # shared with nothing else yet. English is the key and needs no file, so a
 # missing or empty folder is fine (the glob must not abort the build under set -e).

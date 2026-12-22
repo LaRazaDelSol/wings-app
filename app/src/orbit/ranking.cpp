@@ -95,7 +95,7 @@ const char *tier_why(LinkTier tier)
     case LinkTier::debrid:
         return tr("debrid: fast, no captcha");
     case LinkTier::automated:
-        return tr("Pegasus fetches it by itself");
+        return tr("Wings DL fetches it by itself");
     case LinkTier::supported:
         return tr("needs the PS5 browser");
     case LinkTier::unknown:

@@ -174,6 +174,7 @@ Health parse_health(const Value &v)
     h.downloadOnly = flag(v, "downloadOnly");
     h.nativePkgHandoff = flag(v, "nativePkgHandoff");
     h.version = text(v, "version");
+    h.backend = text(v, "backend");
     return h;
 }
 

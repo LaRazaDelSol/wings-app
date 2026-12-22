@@ -382,7 +382,7 @@ TEST(DownloadAll, FourFailedPartsInARowStopTheSeries)
     EXPECT_EQ(r.finished_calls, 1);
     EXPECT_EQ(r.all.report_title(), "Stopped: 2 of 10 parts queued");
     const std::string message = r.all.report_message();
-    EXPECT_NE(message.find("Pegasus seems stuck"), std::string::npos) << message;
+    EXPECT_NE(message.find("Wings DL seems stuck"), std::string::npos) << message;
     EXPECT_NE(message.find("Parts 3, 4, 5 and 1 more did not queue."), std::string::npos) << message;
     EXPECT_NE(message.find("2 parts were queued."), std::string::npos) << message;
     EXPECT_TRUE(ends_with(message, kContinue)) << message;

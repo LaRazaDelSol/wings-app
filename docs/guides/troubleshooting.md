@@ -2,16 +2,15 @@
 
 ## First, the diagnostics
 
-Open `/data/wings/diagnostics.txt` in Pegasus' file manager (web UI, Files) or in Wings' Files tab. It is a plain-text report with no tokens or links, safe to share. The title log `/mnt/sandbox/PPSA99178_000/download0/hui/dev/app.log` has `[WINGS-ART]` lines (covers and popularity) and `[WINGS-FILES]` lines (Files tab); it can contain Pegasus log lines, so read it before posting.
+Open `/data/wings/diagnostics.txt` in Wings' Files tab (or via FTP). It is a plain-text report with no tokens or links, safe to share. The title log `/mnt/sandbox/PPSA99178_000/download0/hui/dev/app.log` has `[WINGS-ART]` lines (covers and popularity) and `[WINGS-FILES]` lines (Files tab); it can contain backend log lines, so read it before posting.
 
-## "Waiting for Pegasus DL"
+## "Waiting for Wings DL"
 
-Pegasus is not running or not answering on `127.0.0.1:6970`. Start it first; Wings keeps trying. After ten seconds Wings may offer to load it (see [Pegasus auto-load](pegasus-autoload.md)); it never does anything while Pegasus answers.
+Wings DL is not running or not answering on `127.0.0.1:6970`. When Wings starts and nothing answers on that port, it sends the bundled `wings-backend.elf` to the payload loader (`elfldr`) on `127.0.0.1:9021`.
 
-- "No payload loader found on port 9021. Load Pegasus DL with your loader.": nothing on the console is listening for payloads on 9021. Wings does not retry; send `pegasus_dl.elf` with your usual loader (it is saved under `/data/wings/pegasus/`).
-- "Needs the internet once to fetch Pegasus DL": nothing is saved yet and the network is off. Turn on cover downloads in Settings > Wings (it is the same network switch), or load Pegasus DL yourself.
-- "The file did not match its published SHA-256": the saved file was removed; choose Load once again to fetch a fresh copy.
-- The choices are gone: you picked "I will load it myself". Change it in Settings > Pegasus DL > Pegasus DL start-up.
+- **Nothing listening on port 9021**: make sure your jailbreak payload loader (`elfldr`) is running, then press **Cross** on **Start the backend**.
+- **Stopped after three tries**: Wings stops auto-retrying after three failed attempts in an outage so it does not loop forever. Press **Cross** on **Start the backend** to try again.
+- **Another backend is already on port 6970**: Wings never sends its payload while something is already accepting connections on `127.0.0.1:6970`.
 
 ## The Wings tile does not appear
 
@@ -28,9 +27,9 @@ Wait ten seconds after copying. Check the file size and SHA-256. Check that kstu
 
 Popularity needs cover art on. Settings shows the last result, "Last updated" and the number of titles. Titles the index does not know show no score.
 
-## Extraction failed / Pegasus removed the files
+## Extraction failed
 
-**Some failed installs have been seen to end with Pegasus removing the downloaded files. That is Pegasus's behaviour, not Wings', and Wings cannot stop it.** Wings only asks Pegasus to do the work and shows what Pegasus reports. If the files are gone, check the Files tab first; if they are, download again after fixing the cause. Wings adds a plain line under such failures in Downloads. Common causes to check:
+Common causes to check:
 
 - A wrong or missing **password**: see [Archive passwords](archive-passwords.md).
 - An archive with **several packages**: the job waits for your choice ([the waiting-choice dialog](archive-passwords.md#choose-what-to-keep-the-waiting-choice-dialog)). Answer it rather than leaving it.
@@ -38,11 +37,11 @@ Popularity needs cover art on. Settings shows the last result, "Last updated" an
 - A **package for a newer firmware** than your console: check the card's firmware chip and your Link ranking firmware.
 - **Not enough free space** on the target drive.
 
-Read the job's message in Downloads and Pegasus' own log (Logs tab) for the actual reason.
+Read the job's message in Downloads and the backend log (Logs tab) for the actual reason.
 
 ## The game is not recognised after the download finishes
 
-ShadowMount registers games only when it scans, and it will not scan while Wings is open. Wings asks it to scan when a download ends and shows a banner on the Downloads tab; close Wings (the banner's **Close Wings now**) and ShadowMount finishes. See [After a download: ShadowMount scan](after-install-scan.md).
+ShadowMount registers games only when it scans. Wings asks it to scan when a download ends and shows a banner on the Downloads tab. ShadowMountPlus 1.7beta10 and newer scan in the background while Wings is open; older versions wait until Wings closes (the banner's **Close Wings now**). See [After a download: ShadowMount scan](after-install-scan.md).
 
 ## A move or copy seems stuck
 
@@ -51,14 +50,11 @@ Files, Options, select the operation, Square cancels it. A large cross-drive mov
 ## Wings looks wrong or crashes
 
 Send `diagnostics.txt` and the `[WINGS-ART]` lines of `app.log` (and `app.prev.log` after a crash).
+
 ## FAQ
 
-**Does Wings download games itself?** No. Pegasus does.
+**Does Wings download games itself?** Yes, through its built-in **Wings DL** backend (`127.0.0.1:6970`).
 
-**Does Wings include game links?** No. Add your own sources in Pegasus.
+**Does Wings include game links?** No. Add your own sources in the **Sources** tab.
 
-**Can I use Wings without Pegasus?** No; it shows "Waiting for Pegasus DL".
-
-**Which Pegasus versions work?** Tested against Pegasus 1.11.0. Other 1.x are tried and their features probed; other major versions are refused.
-
-**Can Wings manage or update Pegasus?** Wings shows the running and the latest official version (Settings > Pegasus DL) and, only when you confirm, downloads the author's official release and, when you choose Load once or Auto-Load on the waiting screen, sends it to the payload loader on this console. It never does that while Pegasus answers and does not redistribute it.
+**Do I still need Pegasus DL?** No. Wings bundles and starts its own backend, Wings DL, which keeps the same local API on `127.0.0.1:6970`. If another compatible backend is already running on that port, Wings leaves it alone.

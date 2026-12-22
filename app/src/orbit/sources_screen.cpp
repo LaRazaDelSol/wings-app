@@ -51,7 +51,7 @@ void SourcesScreen::open_defaults()
         pending_ = Pending::notice;
         confirm_.notice(tr("No suggested sources"),
                         state.defaults.error.empty()
-                            ? std::string(tr("Pegasus DL has no suggested sources to offer right now."))
+                            ? std::string(tr("Wings DL has no suggested sources to offer right now."))
                             : state.defaults.error);
         return;
     }
@@ -73,12 +73,12 @@ void SourcesScreen::open_defaults()
     {
         pending_ = Pending::notice;
         confirm_.notice(tr("All suggested sources are added"),
-                        tr("Every source Pegasus DL suggests is already in your list."));
+                        tr("Every source Wings DL suggests is already in your list."));
         return;
     }
     list_for_ = ListFor::defaults;
     list_.open(tr("Suggested sources"),
-               tr("Pegasus DL does not include any packages by itself. Add the catalogues you want."),
+               tr("Wings DL does not include any packages by itself. Add the catalogues you want."),
                std::move(items), ListDialog::Mode::multi, tr("Add selected"));
 }
 
@@ -99,7 +99,7 @@ void SourcesScreen::open_menu(const Source &source)
         source.enabled ? tr("Its packages leave the Store") : tr("Its packages return to the Store"));
     add("refresh", tr("Refresh now"), tr("Read the catalogue again"));
     if (source.deletable)
-        add("delete", tr("Delete"), tr("Remove this source from Pegasus DL"));
+        add("delete", tr("Delete"), tr("Remove this source from Wings DL"));
     list_for_ = ListFor::menu;
     list_.open(source.name, source.url, std::move(items), ListDialog::Mode::single);
 }
@@ -114,7 +114,7 @@ void SourcesScreen::run_menu(const std::string &code, const Source &source, Feed
     {
         pending_ = Pending::delete_source;
         confirm_.open(tr("Delete this source?"),
-                      tr("{name} is removed from Pegasus DL together with its {count} packages. "
+                      tr("{name} is removed from Wings DL together with its {count} packages. "
                          "Downloads already queued are not affected.",
                          {{"name", source.name}, {"count", std::to_string(source.package_count)}}),
                       tr("Delete"), tr("Keep it"), true);
@@ -184,7 +184,7 @@ Intent SourcesScreen::update(const InputFrame &input, float dt, Feedback &feedba
         if (!action.error.empty())
         {
             pending_ = Pending::notice;
-            confirm_.notice(tr("Pegasus DL could not do that"), action.error);
+            confirm_.notice(tr("Wings DL could not do that"), action.error);
         }
         else if (!action.message.empty())
         {
@@ -292,7 +292,7 @@ void SourcesScreen::draw(Frame &frame, bool focused) const
         ui::text(list, type.light, tr("No sources yet"), card.x + 48.0f, card.y + 86.0f, 40.0f,
                  ui::color::text);
         ui::paragraph(list, type.regular,
-                      tr("A source is a catalogue address Pegasus DL reads packages from. Press "
+                      tr("A source is a catalogue address Wings DL reads packages from. Press "
                          "Cross to pick from the suggested list, or Square to type an address."),
                       card.x + 48.0f, card.y + 136.0f, 24.0f, card.w - 96.0f, 34.0f,
                       ui::color::text2, 3);
@@ -342,7 +342,7 @@ void SourcesScreen::draw(Frame &frame, bool focused) const
         list.pop_clip();
     }
     if (ctx_.store.source_action().busy)
-        draw_busy(ctx_, frame.overlay, with_stop_hint(tr("Asking Pegasus DL\xE2\x80\xA6")).c_str());
+        draw_busy(ctx_, frame.overlay, with_stop_hint(tr("Asking Wings DL\xE2\x80\xA6")).c_str());
     prompt_.draw(ctx_, frame);
     confirm_.draw(ctx_, frame);
     list_.draw(ctx_, frame);

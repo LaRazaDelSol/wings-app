@@ -13,6 +13,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#ifndef WINGS_HELPER_TEST
+#include <sys/thr.h>
+#endif
 
 static void stop_signal(int signal_number)
 {
@@ -26,6 +29,12 @@ int main(void)
 #ifdef WINGS_HELPER_TEST
     if (getenv("WINGS_HELPER_ROOT"))
         root = getenv("WINGS_HELPER_ROOT");
+#else
+    /* The ELF loader starts every payload as an unnamed thread: a name tells this one apart in
+     * thread lists and logs. Cosmetic only, so a failure is ignored. */
+    long self = 0;
+    if (thr_self(&self) == 0)
+        (void)thr_set_name(self, "wings-helper.elf");
 #endif
     signal(SIGTERM, stop_signal);
     signal(SIGINT, stop_signal);

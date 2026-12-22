@@ -679,7 +679,7 @@ template <typename T> void PegasusBackend::fail(Result<T> *out, const wings::Api
         out->status = 400; // rejected locally: Pegasus is fine, the input was not
         break;
     }
-    out->error = error.message.empty() ? "Pegasus DL reported an error" : error.message;
+    out->error = error.message.empty() ? "Wings DL reported an error" : error.message;
 }
 
 PegasusBackend::Api PegasusBackend::api(Result<bool> *error)
@@ -748,7 +748,7 @@ PegasusBackend::Api PegasusBackend::api(Result<bool> *error)
             info_ = info;
         }
         error->status = 501;
-        error->error = "Pegasus DL " + info.version + " is not supported by this version of Wings";
+        error->error = "Wings DL " + info.version + " is not supported by this version of Wings";
         return nullptr;
     }
     Lock lock(mutex_);
@@ -1304,7 +1304,7 @@ Result<LinkResult> PegasusBackend::start_link(std::string_view package_id, int l
             }
             if (answer == PkgDirectAnswer::handed_off)
             {
-                pkg_installs().log(link + ": Pegasus handed it to the PS5's Downloads anyway");
+                pkg_installs().log(link + ": Wings DL handed it to the PS5's Downloads anyway");
                 out.value.kind = LinkResult::Kind::dispatched;
                 out.value.dispatch = to_dispatch(direct.value, "Download queued.");
                 return out;

@@ -32,6 +32,8 @@
 #include "orbit/http.hpp"
 #include "orbit/i18n.hpp"
 #include "orbit/link_flags.hpp"
+#include "orbit/native_backend.hpp"
+#include "orbit/thread.hpp"
 #include "orbit/mark.hpp"
 #include "orbit/screens.hpp"
 #include "orbit/shadowmount_scan.hpp"
@@ -50,9 +52,17 @@
 #include <GL/glcorearb.h>
 #include <openssl/rand.h>
 
+#include <arpa/inet.h>
+#include <fcntl.h>
+#include <poll.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
 
+#include <atomic>
+#include <cerrno>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -72,7 +82,7 @@ namespace
 
 constexpr const char *kAssets = "/app0/assets";
 constexpr const char *kBackend = "127.0.0.1";
-constexpr std::uint16_t kPort = 6970; // Pegasus DL
+constexpr std::uint16_t kPort = 6970; // the backend (Wings DL)
 constexpr const char *kEndpoint = "127.0.0.1:6970";
 constexpr const char *kBrowserUrl = "http://127.0.0.1:6970/";
 constexpr const char *kTitleId = "PPSA99178";
@@ -320,6 +330,276 @@ class ConsoleCoverArt final : public orbit::CoverArtControl
     bool changed_ = false;
 };
 
+constexpr const char *kNativeBackendElf = "/app0/assets/backend/wings-backend.elf";
+constexpr const char *kNativeBackendBuild = "/app0/assets/backend/build.txt";
+
+// Automatically sends the bundled native backend ELF to the payload loader when
+// nothing is answering on 127.0.0.1:6970 yet. Runs off the UI thread so startup
+// never stalls and falls back cleanly if the loader is unavailable.
+class NativeBackendLauncher
+{
+  public:
+    explicit NativeBackendLauncher(orbit::ProblemLog &problems) : problems_(problems)
+    {
+        // orbit::Thread (pthread, 1 MiB stack): the console runtime has no usable std::thread, and
+        // its default stack is too small for the HTTP probe's 16 KiB buffer (crashed with SIGSEGV).
+        if (!worker_.start([this] { run(); }))
+            hui::sys::log("[WINGS-BACKEND] could not start the launcher thread");
+    }
+    ~NativeBackendLauncher()
+    {
+        stop_.store(true);
+        worker_.join();
+    }
+
+  private:
+    orbit::BackendHealth health() const
+    {
+        orbit::http::SocketTransport probe(kBackend, kPort, 1500);
+        orbit::http::Request req;
+        req.method = "GET";
+        req.path = "/api/health";
+        const orbit::http::Response res = probe.send(req);
+        return orbit::decode_backend_health(res.transported() ? res.status : 0, res.body);
+    }
+
+    bool health_ok() const
+    {
+        return health().answered;
+    }
+
+    // Something holds the port (it accepts a connection) even if it did not answer /api/health in time:
+    // then nothing is sent, so a busy backend is never doubled up.
+    // Loopback answers a free port with a refusal at once. A connect that neither completes nor is
+    // refused within a second means a listener whose queue is full: a process holds the port and
+    // never accepts (a stuck backend). That counts as held too.
+    enum class PortState { free, held, stuck };
+    static PortState port_state()
+    {
+        const int fd = ::socket(AF_INET, SOCK_STREAM, 0);
+        if (fd < 0)
+            return PortState::free;
+        const int flags = ::fcntl(fd, F_GETFL, 0);
+        ::fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+        sockaddr_in addr{};
+        addr.sin_family = AF_INET;
+        addr.sin_port = htons(static_cast<std::uint16_t>(kPort));
+        addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        PortState state = PortState::free;
+        if (::connect(fd, reinterpret_cast<const sockaddr *>(&addr), sizeof addr) == 0)
+            state = PortState::held;
+        else if (errno == EINPROGRESS)
+        {
+            pollfd p{fd, POLLOUT, 0};
+            const int ready = ::poll(&p, 1, 1000);
+            if (ready == 0)
+                state = PortState::stuck;
+            else if (ready > 0)
+            {
+                int err = 0;
+                socklen_t len = sizeof err;
+                ::getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len);
+                state = err == 0 ? PortState::held : (err == ETIMEDOUT ? PortState::stuck : PortState::free);
+            }
+        }
+        ::close(fd);
+        return state;
+    }
+    static bool port_held()
+    {
+        return port_state() != PortState::free;
+    }
+
+    static std::string bundled_build()
+    {
+        std::string out;
+        if (FILE *f = std::fopen(kNativeBackendBuild, "rb"))
+        {
+            char buf[64] = {};
+            const std::size_t n = std::fread(buf, 1, sizeof buf - 1, f);
+            std::fclose(f);
+            out.assign(buf, n);
+            while (!out.empty() && (out.back() == '\n' || out.back() == '\r' || out.back() == ' '))
+                out.pop_back();
+        }
+        return out;
+    }
+
+    // Asks an older wings-backend to exit and waits (up to ~6 s) for the port to go quiet.
+    bool stop_resident()
+    {
+        orbit::http::SocketTransport t(kBackend, kPort, 2000);
+        orbit::http::Request req;
+        req.method = "POST";
+        req.path = "/api/shutdown";
+        req.body = "{}";
+        t.send(req);
+        for (int i = 0; i < 24 && !stop_.load(); ++i)
+        {
+            sleep_interruptible_ms(250);
+            if (!health_ok())
+                return true;
+        }
+        return false;
+    }
+
+    void sleep_interruptible_ms(int total_ms) const
+    {
+        for (int elapsed = 0; elapsed < total_ms && !stop_.load(); elapsed += 50)
+            ::usleep(50 * 1000);
+    }
+
+    // One launch: replace an older wings-backend if needed, send the ELF, wait for it to answer.
+    // Safeguards kept from the old Pegasus DL loader: never sends while anything answers on the port,
+    // retries only a busy loader, and reports instead of looping. Returns true once it answers.
+    bool launch_once(std::string *why_out)
+    {
+        const orbit::BackendHealth now = health();
+        const std::string bundled = bundled_build();
+        const orbit::BackendAction action = orbit::decide_backend_action(now, bundled);
+        hui::sys::log("[WINGS-BACKEND] answering=%d backend=%s build=%s bundled=%s -> %s", now.answered ? 1 : 0,
+                      now.backend.empty() ? "-" : now.backend.c_str(), now.build.empty() ? "-" : now.build.c_str(),
+                      bundled.empty() ? "-" : bundled.c_str(), orbit::backend_action_name(action));
+        if (action == orbit::BackendAction::keep)
+            return true;
+        if (action == orbit::BackendAction::launch)
+        {
+            const PortState port = port_state();
+            if (port == PortState::stuck)
+            {
+                *why_out = "a stuck process holds port " + std::to_string(kPort) + ". Restart the console";
+                hui::sys::log("[WINGS-BACKEND] port stuck (connect neither accepted nor refused); not sending");
+                return false;
+            }
+            if (port == PortState::held)
+            {
+                *why_out = "port " + std::to_string(kPort) + " is in use but nothing answers there";
+                hui::sys::log("[WINGS-BACKEND] port held but silent; not sending");
+                return false;
+            }
+        }
+        if (action == orbit::BackendAction::replace && !stop_resident())
+        {
+            hui::sys::log("[WINGS-BACKEND] the older backend did not stop; keeping it");
+            return true; // it still answers
+        }
+        struct stat st{};
+        if (::stat(kNativeBackendElf, &st) != 0 || st.st_size <= 0)
+        {
+            *why_out = "the bundled backend is missing from this package";
+            hui::sys::log("[WINGS-BACKEND] bundled payload missing at %s", kNativeBackendElf);
+            return false;
+        }
+        orbit::publish_backend_supervision(orbit::BackendPhase::starting, std::string());
+        bool sent = false;
+        std::string why;
+        for (int attempt = 1; attempt <= 5 && !stop_.load(); ++attempt)
+        {
+            if (health_ok() || port_held())
+            {
+                hui::sys::log("[WINGS-BACKEND] something took the port before send");
+                return health_ok();
+            }
+            why.clear();
+            if (orbit::send_file_to_loopback(kBackend, orbit::kPegasusLoaderPort, kNativeBackendElf,
+                                             [](std::uint64_t) {}, &why))
+            {
+                sent = true;
+                break;
+            }
+            hui::sys::log("[WINGS-BACKEND] send attempt %d failed: %s", attempt, why.c_str());
+            if (why != orbit::kLoaderRefused)
+                break;
+            sleep_interruptible_ms(1000);
+        }
+        if (!sent)
+        {
+            *why_out = why.empty() ? std::string("the payload loader did not take it") : why;
+            problems_.add("Backend launch failed: " + *why_out);
+            return false;
+        }
+        hui::sys::log("[WINGS-BACKEND] sent %s to loader; waiting for health", kNativeBackendElf);
+        for (int i = 0; i < 80 && !stop_.load(); ++i) // 20 s: a cold start reads every catalogue first
+        {
+            if (health_ok())
+            {
+                hui::sys::log("[WINGS-BACKEND] native backend online on %s", kEndpoint);
+                return true;
+            }
+            sleep_interruptible_ms(250);
+        }
+        if (!stop_.load())
+        {
+            *why_out = "it was sent but did not answer within 20 s";
+            hui::sys::log("[WINGS-BACKEND] native backend did not answer within 20s");
+            problems_.add("Backend did not answer on " + std::string(kEndpoint));
+        }
+        return false;
+    }
+
+    // Supervisor: keeps the backend up while Wings runs. The console can end the payload while
+    // another app is in front; when Wings is back and the port stays quiet, it is sent again.
+    void run()
+    {
+        constexpr int kPollMs = 3000;
+        constexpr int kQuietPolls = 2;   // ~6 s of silence before relaunching
+        constexpr int kMaxAttempts = 3;  // per outage; the waiting card's button starts a new round
+        int attempts = 0;
+        int quiet = kQuietPolls; // launch at once on start-up
+        bool pending = false;
+        while (!stop_.load())
+        {
+            const bool asked = pending || orbit::take_backend_start_request();
+            pending = false;
+            if (asked)
+            {
+                attempts = 0;
+                quiet = kQuietPolls;
+            }
+            if (health_ok() && !asked)
+            {
+                if (attempts != 0 || orbit::backend_supervision().phase != orbit::BackendPhase::online)
+                    orbit::publish_backend_supervision(orbit::BackendPhase::online, std::string());
+                attempts = 0;
+                quiet = 0;
+            }
+            else if (++quiet >= kQuietPolls || asked)
+            {
+                if (attempts < kMaxAttempts)
+                {
+                    ++attempts;
+                    std::string why;
+                    if (launch_once(&why))
+                    {
+                        orbit::publish_backend_supervision(orbit::BackendPhase::online, std::string());
+                        attempts = 0;
+                    }
+                    else if (!stop_.load())
+                    {
+                        orbit::publish_backend_supervision(attempts < kMaxAttempts ? orbit::BackendPhase::checking
+                                                                                   : orbit::BackendPhase::failed,
+                                                           why);
+                    }
+                    quiet = 0;
+                }
+            }
+            for (int waited = 0; waited < kPollMs && !stop_.load(); waited += 100)
+            {
+                ::usleep(100 * 1000);
+                if (orbit::take_backend_start_request()) // the button wakes it at once
+                {
+                    pending = true;
+                    break;
+                }
+            }
+        }
+    }
+
+    orbit::ProblemLog &problems_;
+    std::atomic<bool> stop_{false};
+    orbit::Thread worker_;
+};
+
 bool load_font(hui::gfx::Renderer &renderer, const char *name, hui::gfx::Font *font,
                hui::ui::FontRef *ref)
 {
@@ -503,13 +783,9 @@ int main()
         pm.docs = &doc_fetcher;
         pm.downloader = &pegasus_downloader;
         pm.cache_paths = {std::string(kWingsDir) + "/pegasus_releases.v1", "/data/wings/pegasus_releases.v1"};
-        // EXPERIMENTAL BUILD ONLY - set back to false before any real release package. Turns on the
-        // P0 Pegasus DL patch (docs/research/pegasus-dl-patch.md): before a send, pegasus_patch.hpp
-        // tries its catalogue against the exact verified stock file; it only ever changes bytes when
-        // the file's SHA-256 matches a catalogue entry precisely, and it never touches the original
-        // on disk (it writes a `.patched.elf` sibling and sends that instead, falling back to the
-        // stock file unchanged on any mismatch or error).
-        pm.experimental_patch_pegasus = true;
+        // Disabled by default for 13.00 FW / updated elfldr + kstuff-ng compatibility: send the
+        // verified stock pegasus_dl.elf unchanged unless explicitly opted in.
+        pm.experimental_patch_pegasus = false;
         orbit::pegasus_manager().attach(std::move(pm));
     }
     // A newer Wings: a look at the project's latest release once the network is ready (wings_update.hpp).
@@ -613,6 +889,11 @@ int main()
 
     orbit::ArtCache art(art_source, textures);
     cover_art.attach(&art);
+    {
+        struct stat bundled_st{};
+        orbit::set_native_backend_bundled(::stat(kNativeBackendElf, &bundled_st) == 0 && bundled_st.st_size > 0);
+    }
+    NativeBackendLauncher native_backend(problems);
     store.start();
     art.start();
 
@@ -687,7 +968,7 @@ int main()
         in.uptime_s = static_cast<double>(now_us - start_us) / 1e6;
         in.link = snapshot.link == orbit::Link::online
                       ? "online"
-                      : (snapshot.link == orbit::Link::offline ? "waiting for Pegasus DL"
+                      : (snapshot.link == orbit::Link::offline ? "waiting for Wings DL"
                                                                : "connecting");
         in.endpoint = kEndpoint;
         in.pegasus_version = snapshot.have_info ? snapshot.info.version : std::string();

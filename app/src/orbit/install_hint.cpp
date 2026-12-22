@@ -27,8 +27,8 @@ std::string install_failure_hint(std::string_view error)
 {
     if (!looks_like_install_failure(error))
         return std::string();
-    return tr("Pegasus could not decide what to install from this archive. Files may have been removed by "
-              "Pegasus. Open Files to look, or install manually.");
+    return tr("Wings DL could not decide what to install from this archive. Files may have been removed by "
+              "Wings DL. Open Files to look, or install manually.");
 }
 
 } // namespace orbit

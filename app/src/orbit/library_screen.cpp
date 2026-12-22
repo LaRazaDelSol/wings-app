@@ -115,7 +115,7 @@ void LibraryScreen::open_menu()
         add("update", tr("Update APR Emu"), detail, g->apr.can_update && !busy);
         std::string reinstall_detail;
         if (versions_unavailable())
-            reinstall_detail = tr("Not available: this Pegasus DL cannot list APR Emu builds (HTTP 503)");
+            reinstall_detail = tr("Not available: this Wings DL cannot list APR Emu builds (HTTP 503)");
         else if (!g->apr.can_reinstall)
             reinstall_detail = g->apr.reason.empty() ? std::string(tr("Not available for this title"))
                                                      : g->apr.reason;
@@ -214,7 +214,7 @@ void LibraryScreen::finish_job(const std::string &toast)
     {
         pending_ = Pending::notice;
         confirm_.notice(job_.deleting ? tr("Delete failed") : tr("APR Emu update failed"),
-                        toast.empty() ? std::string(tr("Pegasus DL reported a failure.")) : toast);
+                        toast.empty() ? std::string(tr("Wings DL reported a failure.")) : toast);
     }
     else
     {
@@ -275,7 +275,7 @@ void LibraryScreen::run_menu(const std::string &code, const InstalledGame &g, Fe
     {
         pending_ = Pending::update;
         confirm_.open(tr("Update APR Emu?"),
-                      tr("Pegasus DL downloads the newest APR Emu build and installs it for {title}. "
+                      tr("Wings DL downloads the newest APR Emu build and installs it for {title}. "
                          "The game itself is not touched.",
                          {{"title", g.title}}),
                       tr("Update"), tr("Cancel"), false);
@@ -294,7 +294,7 @@ void LibraryScreen::run_menu(const std::string &code, const InstalledGame &g, Fe
                     pending_ = Pending::notice;
                     confirm_.notice(
                         tr("The list of APR Emu builds is not available"),
-                        tr("Pegasus DL answered: {error}. Updating to the latest build still works; "
+                        tr("Wings DL answered: {error}. Updating to the latest build still works; "
                            "choosing an exact build needs that list.",
                            {{"error", r.error}}));
                     return;
@@ -302,7 +302,7 @@ void LibraryScreen::run_menu(const std::string &code, const InstalledGame &g, Fe
                 if (r.value.empty())
                 {
                     pending_ = Pending::notice;
-                    confirm_.notice(tr("No APR Emu builds"), tr("Pegasus DL listed no builds."));
+                    confirm_.notice(tr("No APR Emu builds"), tr("Wings DL listed no builds."));
                     return;
                 }
                 target_ = title_id;
@@ -440,7 +440,7 @@ Intent LibraryScreen::update(const InputFrame &input, float dt, Feedback &feedba
             {
                 pending_ = Pending::reinstall;
                 confirm_.open(tr("Reinstall APR Emu?"),
-                              tr("Pegasus DL installs {build} for {title}, replacing the APR Emu "
+                              tr("Wings DL installs {build} for {title}, replacing the APR Emu "
                                  "build it has now.",
                                  {{"build", version_label_}, {"title", g->title}}),
                               tr("Reinstall"), tr("Cancel"), false);
@@ -541,7 +541,7 @@ void LibraryScreen::draw(Frame &frame, bool focused) const
     {
         if (versions_unavailable())
             ui::text_fit(list, type.regular,
-                         tr("APR Emu: this Pegasus DL cannot list builds (HTTP 503). Updating to "
+                         tr("APR Emu: this Wings DL cannot list builds (HTTP 503). Updating to "
                             "the latest still works; reinstalling an exact build is off."),
                          ui::kGutter, layout::kFilterY + 30.0f, 20.0f, 1920.0f - 2.0f * ui::kGutter,
                          ui::color::tier_yellow);
@@ -615,7 +615,7 @@ void LibraryScreen::draw(Frame &frame, bool focused) const
         list.pop_clip();
     }
     if (ctx_.store.lane_state(Store::lane_admin).busy)
-        draw_busy(ctx_, frame.overlay, with_stop_hint(tr("Asking Pegasus DL\xE2\x80\xA6")).c_str());
+        draw_busy(ctx_, frame.overlay, with_stop_hint(tr("Asking Wings DL\xE2\x80\xA6")).c_str());
     prompt_.draw(ctx_, frame);
     confirm_.draw(ctx_, frame);
     list_.draw(ctx_, frame);

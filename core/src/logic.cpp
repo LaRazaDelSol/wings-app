@@ -472,6 +472,7 @@ const std::vector<Provider> &automatedProviders()
         t.push_back({"buzzheavier", "BuzzHeavier", {"buzzheavier.com", "bzzhr.co", "bzzhr.to"}, true, true, true});
         t.push_back({"datanodes", "DataNodes", {"datanodes.to"}, true, true, true});
         t.push_back({"mediafire", "MediaFire", {"mediafire.com"}, false, false, true}); // app.js:40
+        t.push_back({"pixeldrain", "Pixeldrain", {"pixeldrain.com"}, true, true, true});
         return t;
     }();
     return table;

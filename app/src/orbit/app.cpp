@@ -6,6 +6,7 @@
 // UI behind the catalogue is gone: the shell always shows, and each screen
 // says "Waiting for Pegasus DL" itself while Pegasus is not answering.
 
+#include "orbit/native_backend.hpp"
 #include "orbit/mark.hpp"
 #include "orbit/screens.hpp"
 #include "orbit/i18n.hpp"
@@ -344,14 +345,32 @@ void App::update(const InputFrame &input, float dt, Feedback &feedback)
     }
 
     const InputFrame idle{};
-    // The first-run "load Pegasus DL" flow: it runs on every tab; its choices show on the waiting card.
+    // Builds without the bundled backend: the first-run "load Pegasus DL" flow runs on every tab; its
+    // choices show on the waiting card.
     const bool offer_tab = tab_ != tab::settings && tab_ != tab::logs;
     const bool offline = !ctx_.store.state().online();
     bool offer_up = false; // the choices handed the focus to the top bar this frame
+    const bool bundled = native_backend_bundled();
+    // Built-in backend: the waiting card's only control is Cross = start it now (the supervisor
+    // in main.cpp also restarts it by itself). Cross is taken from the screen while it shows.
+    const bool backend_card = bundled && offer_tab && offline && area_ == Area::content && !screen().modal();
+    InputFrame screen_input = input;
+    if (backend_card && input.is_pressed(Action::confirm))
+    {
+        if (backend_supervision().phase != BackendPhase::starting)
+        {
+            request_backend_start();
+            feedback.play(hui::audio::Cue::select);
+        }
+        screen_input.pressed &= ~action_bit(Action::confirm);
+    }
+    if (!bundled)
     {
         const OfferOutcome offer = pegasus_offer_.update(
             area_ == Area::content && !screen().modal() ? input : idle, offer_tab, area_ == Area::content,
-            !offline, settings_.local_prefs().pegasus_start, ctx_.clock, feedback);
+            !offline,
+            settings_.local_prefs().pegasus_start,
+            ctx_.clock, feedback);
         if (offer.mode_changed)
         {
             WingsLocalPrefs prefs = settings_.local_prefs();
@@ -368,7 +387,7 @@ void App::update(const InputFrame &input, float dt, Feedback &feedback)
             feedback.play(hui::audio::Cue::focus);
         }
     }
-    const bool offer_has_input = offer_tab && offline && pegasus_offer_.takes_input();
+    const bool offer_has_input = !bundled && offer_tab && offline && pegasus_offer_.takes_input();
     // L1 / R1 switch tabs from anywhere, as on the console's own apps.
     if (!screen().modal() &&
         (input.is_pressed(Action::page_prev) || input.is_pressed(Action::page_next)))
@@ -426,7 +445,7 @@ void App::update(const InputFrame &input, float dt, Feedback &feedback)
     else
     {
         // While the choices are on screen they own the D-pad and Cross; the screen only animates.
-        handle_intent(screen().update(offer_has_input ? idle : input, dt, feedback, true), feedback);
+        handle_intent(screen().update(offer_has_input ? idle : screen_input, dt, feedback, true), feedback);
     }
 
     for (int i = 0; i < kTabCount; ++i)
@@ -563,7 +582,7 @@ void App::draw_capture(Frame &frame) const
     if (!terminal)
     {
         ui::paragraph(list, type.regular,
-                      tr("Pegasus DL opened a page in the PS5 browser. Solve the captcha or check "
+                      tr("Wings DL opened a page in the PS5 browser. Solve the captcha or check "
                          "there, then press the PS button and come back to Wings. This panel closes "
                          "by itself once the download is in the queue."),
                       r.x + 52.0f, r.y + 280.0f, 23.0f, r.w - 104.0f, 33.0f, ui::color::text2, 4);
@@ -602,8 +621,8 @@ void App::draw_status_pill(hui::gfx::DrawList &list) const
     if (state.online())
     {
         label = state.info.version.empty()
-                    ? std::string(tr("Pegasus DL connected"))
-                    : tr("Pegasus DL {version}", {{"version", state.info.version}});
+                    ? std::string(tr("Wings DL connected"))
+                    : tr("Wings DL {version}", {{"version", state.info.version}});
         dot = 1.0f;
     }
     else if (state.link == Link::connecting)
@@ -612,7 +631,7 @@ void App::draw_status_pill(hui::gfx::DrawList &list) const
     }
     else
     {
-        label = tr("Waiting for Pegasus DL");
+        label = tr("Waiting for Wings DL");
     }
     const float width = type.medium.measure(label, 19.0f) + 64.0f;
     const ui::Rect pill{1920.0f - ui::kGutter - width, kTopY - 22.0f, width, 44.0f};
@@ -693,8 +712,8 @@ void App::draw(Frame &frame) const
     hui::gfx::DrawList &scene = frame.scene;
     // Place and section: a soft wash across the top, fading out by 45 percent of the height.
     scene.gradient_rect({0.0f, 0.0f, 1920.0f, 1080.0f * theme::kWashReach}, 0.0f, wash_.top(), wash_.bottom());
-    const bool offer_on = tab_ != tab::settings && tab_ != tab::logs && !ctx_.store.state().online() &&
-                          pegasus_offer_.visible();
+    const bool offer_on = !native_backend_bundled() && tab_ != tab::settings && tab_ != tab::logs &&
+                          !ctx_.store.state().online() && pegasus_offer_.visible();
     ctx_.offer_showing = offer_on;
     ctx_.offer_grace = offer_on && pegasus_offer_.in_grace();
     screen().draw(frame, area_ == Area::content);

@@ -1062,7 +1062,7 @@ void Store::wait_capture(const CaptureView &started, LinkStart *outcome)
     }
     if (started.session_id.empty())
     {
-        outcome->error = "Pegasus did not start a capture session";
+        outcome->error = "Wings DL did not start a capture session";
         outcome->transient = false;
         return;
     }

@@ -350,7 +350,7 @@ std::string PegasusOffer::status_line() const
     case LoadState::loader_wait:
         return tr("Waiting for the payload loader to start...");
     case LoadState::dropped:
-        return tr("Pegasus DL stopped responding");
+        return tr("Wings DL stopped responding");
     case LoadState::failed:
         switch (flow_.fail())
         {
@@ -362,7 +362,7 @@ std::string PegasusOffer::status_line() const
         case LoadFail::send:
             return tr("The payload loader stopped accepting data. Load Pegasus DL with your loader.");
         case LoadFail::no_answer:
-            return tr("Pegasus DL has not answered yet. Wings keeps checking.");
+            return tr("Wings DL has not answered yet. Wings keeps checking.");
         case LoadFail::needs_internet:
             return tr("Needs the internet once to fetch Pegasus DL");
         default:

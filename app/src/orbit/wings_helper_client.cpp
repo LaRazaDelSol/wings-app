@@ -4,6 +4,7 @@
 #include "orbit/wings_helper_client.hpp"
 
 #include "orbit/json.hpp"
+#include "orbit/pegasus_manager.hpp" // kLoaderRefused
 
 #include <unistd.h>
 
@@ -213,10 +214,16 @@ bool WingsHelperClient::ensure_running(WingsHelperStatus *out, std::string *why)
     }
     std::string error;
     bool sent = false;
+    // Only a refused connection is tried again: then no byte reached the loader. Any other failure may
+    // have delivered part of the ELF, and sending it again at once is the loader contention to avoid.
     for (int attempt = 0; attempt < kWingsHelperSendTries && !sent; ++attempt)
     {
         if (attempt > 0)
+        {
+            if (error != kLoaderRefused)
+                break;
             wait(1000);
+        }
         error.clear();
         sent = sender_ && sender_(elf_path_, &error);
     }

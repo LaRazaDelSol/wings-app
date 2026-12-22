@@ -9,14 +9,14 @@
 </p>
 
 <p align="center">
-  A native PS5 front end for Pegasus DL, made for the couch and a controller.
+  A native PS5 download manager, made for the couch and a controller.
 </p>
 
 <div align="center">
   
 ---
 
-One clean page per game. See what every link is before you press it. Manage your files. Let Pegasus do the downloading.
+One clean page per game. See what every link is before you press it. Manage your files. Its built-in backend, Wings DL, does the downloading.
 
 [Screenshots](#screenshots) &middot; [Credits](#credits) &middot; [Features](#features) &middot; [Install](#install) &middot; [Quick start](#quick-start) &middot; [Guides](#guides) &middot; [Controls](#controls) &middot; [Privacy](#privacy) &middot; [License](#license)
 
@@ -24,13 +24,13 @@ One clean page per game. See what every link is before you press it. Manage your
 
 | What Wings is | What Wings is not |
 |---|---|
-| A PS5 app (title ID `PPSA99178`) that is a front end & performance patcher for a **Pegasus DL** on the same console, through its local API at `127.0.0.1:6970`. | Not Pegasus DL, not affiliated with its author, and not a replacement for it. Pegasus does the downloading, installing and extracting. |
-| A better way to browse what Pegasus already knows: games grouped one per tile, links explained, files managed with a controller. | Not a source of games. Wings ships **no catalogues, no sources and no download links**. Only play and use games you legally own and are permitted to install. |
+| A PS5 app (title ID `PPSA99178`) with its own backend, **Wings DL**, a payload Wings starts by itself on the console (`127.0.0.1:6970`). It downloads, installs and extracts. | Not affiliated with Pegasus DL or its author. Wings DL is this project's own backend; it keeps the same local API so older tools still work. |
+| A better way to browse your catalogues: games grouped one per tile, links explained, files managed with a controller. | Not a source of games. Wings ships **no catalogues, no sources and no download links**. You add your own sources in the Sources tab. Only play and use games you legally own and are permitted to install. |
 | Free software, GPL-3.0-or-later, built on the TV app of Orbit Store. | Not Orbit Store. The only part of Orbit's backend in Wings is its small self-update helper, adapted for Wings (see [Updating Wings](docs/guides/updating.md)). |
 
-> **Use it responsibly.** Wings is a front end: it ships no catalogues, sources or links. Use it only with content you own or have permission to download, the same as Pegasus DL asks.
+> **Use it responsibly.** Wings ships no catalogues, sources or links. Use it only with content you own or have permission to download.
 >
-> Wings never bundles or redistributes Pegasus DL, and does nothing if it is already running. If it is not running, the waiting screen offers three choices straight away: load it once, turn on Auto-Load, or load it yourself. Only when you choose, Wings downloads the author's official release from its own release page on github.com, checks it against the SHA-256 GitHub publishes, and sends it to the payload loader on this console (`127.0.0.1:9021`). It never sends while Pegasus answers and never writes into any payload manager's folder. See [Pegasus auto-load](docs/guides/pegasus-autoload.md).
+> Wings DL ships inside the package. When Wings opens and nothing answers on `127.0.0.1:6970`, Wings sends it to the payload loader on this console (`127.0.0.1:9021`), and sends it again if it is gone after you come back from another app. It never sends while anything holds that port, retries only a busy loader, stops after three tries, and then shows a **Start the backend** button. A newer bundled build replaces an older running one. It never writes into any payload manager's folder.
 
 ## Screenshots
 
@@ -60,7 +60,7 @@ The games pictured are free and open-source games, shown with their own openly l
 Wings exists because of other people's work. Thank you.
 
 - **Orbit Store**, by **saawant12**: the TV app Wings began as, and the design language that made a controller-first PS5 app feel right. [orbit-store-ps5](https://github.com/saawant12/orbit-store-ps5)
-- **Pegasus DL**, by the developer(s) at [pegasus-ps5](https://github.com/pegasus-ps5/pegasus-dl): the download manager Wings is a front end for.
+- **Pegasus DL**, by the developer(s) at [pegasus-ps5](https://github.com/pegasus-ps5/pegasus-dl): the download manager Wings was first a front end for. Wings DL keeps its local API so the two stay interchangeable.
 - **PS5Upload**, by **phantomptr**: a great development environment while building and testing Wings. [ps5upload](https://github.com/phantomptr/ps5upload)
 - **ShadowMountPlus**, by **drakmor**: mounts and registers the app and your games. [ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus)
 - **kstuff** ([ps5-payload-dev](https://github.com/ps5-payload-dev/kstuff)) and **kstuff-lite** (by **EchoStretch**, [kstuff-lite](https://github.com/EchoStretch/kstuff-lite)).
@@ -80,7 +80,7 @@ Libraries, fonts and versions are listed in full in [CREDITS.md](CREDITS.md). If
 - **Search like the PlayStation one.** Triangle opens a search box with an on-screen keyboard, results update as you type, recent searches are kept as chips. The touchpad slides over the keys and a click types.
 - **A Files tab built for a controller.** One list from `/` with drive chips and a breadcrumb, multi-select, copy, move, rename, delete, extract, install `.pkg`, a "Where to?" destination browser, an operations list with a visible way to cancel.
 - **Archive passwords.** When an archive asks for a password Wings tries six well-known public passwords one at a time before it asks you. See [Archive passwords](docs/guides/archive-passwords.md).
-- **Everything Pegasus does, in one place.** Downloads queue, Library (installed games and APR Emu), Sources, Logs, and Settings split into **Wings** (kept on the console by Wings) and **Pegasus DL** (changes Pegasus, labelled as such).
+- **Everything in one place.** Downloads queue, Library (installed games), Sources, Logs, and Settings split into **Wings** (the app) and **Wings DL** (the backend: download folder, connections, Real-Debrid and TorBox).
 - **Cover art.** Store posters are downloaded over HTTPS by Wings itself and cached on the console (up to 96 MiB). **On by default**; turn it off in Settings.
 - **Optional popularity.** Sort by most popular or highest rated, and show a score and rating on tiles, from a small public data file. **On by default**; turn it off in Settings. See [Popularity data and privacy](docs/guides/popularity-and-privacy.md).
 - **Tile details setting.** Store tiles show their link tier and regions Always, On focus (default) or Never.
@@ -94,7 +94,7 @@ Libraries, fonts and versions are listed in full in [CREDITS.md](CREDITS.md). If
 - **kstuff**, so a fake-signed app starts, and
 - **ShadowMountPlus**, so the package mounts and its tile appears.
 
-This is the same setup Orbit Store asks for. Pegasus DL must be running on the console when you open Wings.
+This is the same setup Orbit Store asks for, plus a payload loader on `127.0.0.1:9021` (elfldr) so Wings can start its backend.
 
 1. Download `PPSA99178.ffpkg` from the [latest release](https://github.com/LaRazaDelSol/wings-app/releases/latest).
 2. Check the file. On Windows, in PowerShell: `Get-FileHash .\PPSA99178.ffpkg -Algorithm SHA256`. The value must equal the SHA-256 shown on the release page (case does not matter). If it does not, download again.
@@ -109,10 +109,10 @@ Wings writes only to its own folders: `/download0/wings/` (cover cache, settings
 
 ## Quick start
 
-1. Start Pegasus DL on the console and wait until its web UI answers.
-2. Open Wings. A pill at the top right says "Connecting", then "Pegasus DL" with its version. If it says **Waiting for Pegasus DL**, Wings keeps trying; start Pegasus.
+1. Open Wings. It starts its backend by itself: the pill at the top right says "Connecting", then "Wings DL". If the waiting screen says the backend did not start, press Cross to try again.
+2. Add a source in **Sources** (a catalogue URL you trust).
 3. **Store**: tiles for your catalogue, one per game. Triangle searches, Options opens utilities, and the sort and filter button sits in the grid header.
-4. Cross on a tile opens its page. The **Best** card is on top; Cross downloads it. Pegasus takes over: watch it in **Downloads**.
+4. Cross on a tile opens its page. The **Best** card is on top; Cross downloads it. Watch it in **Downloads**.
 5. When it finishes, **Library** shows installed games and **Files** shows where things are.
 6. First-run settings worth a look: Settings, **Wings** group, **Link ranking** (your firmware, region and format, so Best fits your console) and **Cover art** / **Popularity data** (both on by default).
 
@@ -130,7 +130,7 @@ More detail: [Getting started](docs/guides/getting-started.md).
 | [After a download: ShadowMount scan](docs/guides/after-install-scan.md) | Why a new game waits for Wings to close, and the banner |
 | [Updating Wings](docs/guides/updating.md) | How Wings tells you about a new release, and how to install it |
 | [Popularity data and privacy](docs/guides/popularity-and-privacy.md) | What is fetched, from where, how to stop it |
-| [Troubleshooting and FAQ](docs/guides/troubleshooting.md) | Waiting for Pegasus, covers, "extraction failed", diagnostics |
+| [Troubleshooting and FAQ](docs/guides/troubleshooting.md) | Waiting for the backend, covers, "extraction failed", diagnostics |
 
 ## Controls
 
@@ -155,22 +155,24 @@ Wings has no account, no telemetry that this project operates, and no analytics.
 
 | When | To | Why |
 |---|---|---|
-| Always | `127.0.0.1:6970` (Pegasus DL on the same console) | Everything Wings shows and does goes through it. |
+| Always | `127.0.0.1:6970` (Wings DL, on the same console) and `127.0.0.1:9021` (the payload loader, only to start it) | Everything Wings shows and does goes through Wings DL. |
 | Cover art **on** (default) | Cloudflare `1.1.1.1` and Google `8.8.8.8` over HTTPS (DNS-over-HTTPS) | Looking up cover servers. They see the host names, for example `image.api.playstation.com`. |
 | Cover art **on** | The cover servers named in your catalogue's poster URLs, over HTTPS | Downloading the images. Those servers see the console's IP address. |
-| Only when you press Check, or at most every 6 hours while Settings > Pegasus DL is open (needs Cover art on) | `api.github.com` (the author's release list, one small file) | Showing the latest official Pegasus DL version. GitHub sees the console's IP address. |
-| Only when you press Download and confirm | `github.com`, then GitHub's `objects.githubusercontent.com` | The official `Pegasus-dl.elf` (about 20 MB), checked against GitHub's SHA-256 before it is saved. Nothing else is accepted. |
+| Wings DL: when you add or refresh a source | The catalogue URLs you added | Reading the catalogue. |
+| Wings DL: when you open the suggested sources | `raw.githubusercontent.com` (the public list Pegasus DL publishes) | Offering sources you can choose to add. |
+| Wings DL: when a Real-Debrid or TorBox token is set (checked at most every 6 hours) and when a link goes through it | `api.real-debrid.com` / `api.torbox.app` | Checking the token, the supported hosts, and getting the download link. |
+| Wings DL: when you download | The host of the link you chose | The download itself. |
 | Popularity **on** (default) | `larazadelsol.github.io` (GitHub Pages), one file, at most once per 24 hours and once after Wings is updated | Scores and ratings, keyed by title ID. GitHub sees the console's IP address. The file has no user data and Wings sends no identifier beyond a fixed `WingsTV/0.1` User-Agent. |
 | Known-problem notes or the featured carousel **on** (default) | `larazadelsol.github.io`, two more small files (`notes.v1.json`, `curated.v1.json`), on the same schedule | A short note on games known not to download, and the list of featured games, keyed by title ID. Same User-Agent, no user data. Turn them off in Settings > Wings > Store extras. |
 | Popularity **on** and Cover art **on**: game-page pictures | The hosts named in the popularity data: `cdn.prosperopatches.com`, `images.igdb.com`, `cdn.cloudflare.steamstatic.com` (HTTPS) | The 16:9 picture behind a game's page, fetched when you open the page and, ahead of time, for the one game your cursor rests on for half a second (at most one every 6 seconds). Those servers see the console's IP address and the picture asked for. Art sources > *Prosperopatches only* limits this to the first host. |
 | Art sources set to **Prosperopatches** (off by default; needs Cover art on) | `cdn.prosperopatches.com` over HTTPS | Cover icons and game-page backgrounds, for the titles the popularity data lists there. Prosperopatches sees the console's IP address and the image asked for. |
 | Update check **on** (default; needs Cover art on) | `api.github.com` (the latest release of this project, one small file), when Wings starts and then at most every 6 hours | Telling you when a newer Wings exists. GitHub sees the console's IP address and the same fixed User-Agent. Turn it off in Settings > Wings > Updates. |
 | Only when you press Download on the update page | `127.0.0.1:9021` (the payload loader on this console), then the update helper on `127.0.0.1:9178`, which downloads from `github.com`, `release-assets.githubusercontent.com` and `objects.githubusercontent.com` | The new Wings package (about 55 MB) and its `.sha256` file, checked before it is kept. GitHub sees the console's IP address. |
-| Only when you choose **Open TorBox website** | The PS5 browser opens `torbox.app`, through Pegasus DL | Checking what TorBox is preparing for you. Wings itself sends nothing to TorBox. |
+| Only when you choose **Open TorBox website** | The PS5 browser opens `torbox.app`, through Wings DL | Checking what TorBox is preparing for you. Wings itself sends nothing to TorBox. |
 
-Turn **Cover art** off and Popularity (which needs it) stops too: Wings then makes **no internet connection at all**. Pegasus DL has its own network behaviour (sources, debrid, downloads); that is Pegasus, not Wings. Details: [Popularity data and privacy](docs/guides/popularity-and-privacy.md).
+Turn **Cover art** off and Popularity (which needs it) stops too: the app itself then makes no internet connection; only Wings DL does, for the sources, debrid services and downloads you chose. Details: [Popularity data and privacy](docs/guides/popularity-and-privacy.md).
 
-The diagnostics report (`/data/wings/diagnostics.txt`) contains no tokens or links and is meant to be safe to share. The title log (`app.log`) can contain Pegasus log lines; read it before posting.
+The diagnostics report (`/data/wings/diagnostics.txt`) contains no tokens or links and is meant to be safe to share. The title log (`app.log`) can contain backend log lines with links; read it before posting.
 
 ## Build from source
 

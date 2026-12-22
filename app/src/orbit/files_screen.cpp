@@ -172,7 +172,7 @@ void FilesScreen::focus()
 void FilesScreen::report(const std::string &error)
 {
     pending_ = Pending::notice;
-    confirm_.notice(tr("Pegasus DL could not do that"), error);
+    confirm_.notice(tr("Wings DL could not do that"), error);
 }
 
 // ---- reading ----
@@ -535,7 +535,7 @@ std::string FilesScreen::strip_text() const
     if (posts_ > 0)
         return starting_;
     if (ops_.failures() >= 3)
-        return tr("Can't read operation status from Pegasus DL ({error})", {{"error", ops_.poll_error()}}) +
+        return tr("Can't read operation status from Wings DL ({error})", {{"error", ops_.poll_error()}}) +
                "  \xC2\xB7  " + tr("Options: Operations");
     if (!active.empty())
     {
@@ -561,7 +561,7 @@ std::string FilesScreen::strip_text() const
                 text += " \xE2\x86\x92 " + op.destination;
             text += "  " + progress_text(*active.front());
             hint = files::op_can_cancel(op) ? tr("Options: Manage / Cancel")
-                                            : tr("Options: Details (Pegasus DL cannot stop this one)");
+                                            : tr("Options: Details (Wings DL cannot stop this one)");
         }
         if (active.size() > 1)
             text += "  " + tr("+{count} more", {{"count", std::to_string(active.size() - 1)}});
@@ -704,9 +704,9 @@ void FilesScreen::update_ops_panel(const InputFrame &input, Feedback &feedback)
         else
         {
             ops_note_ = !t->active()             ? tr("This operation has already finished.")
-                        : t->op.cancel_requested ? tr("Already cancelling; Pegasus DL stops it when it can.")
-                        : !t->op.cancelable      ? tr("Pegasus DL cannot stop this operation.")
-                                                 : tr("Pegasus DL can only stop a running operation.");
+                        : t->op.cancel_requested ? tr("Already cancelling; Wings DL stops it when it can.")
+                        : !t->op.cancelable      ? tr("Wings DL cannot stop this operation.")
+                                                 : tr("Wings DL can only stop a running operation.");
             feedback.play(hui::audio::Cue::error, 1.0f, 0.0f, 0.6f);
         }
     }
@@ -1625,8 +1625,8 @@ void FilesScreen::draw_list(hui::gfx::DrawList &list, bool focused) const
             if (ctx_.clock - load_started_ > kSlowNote)
                 ui::text(list, type.regular,
                          ops_.any_active()
-                             ? tr("Pegasus DL is slow to answer (a file operation is running). Still waiting\xE2\x80\xA6")
-                             : tr("Pegasus DL is slow to answer. Still waiting\xE2\x80\xA6"),
+                             ? tr("Wings DL is slow to answer (a file operation is running). Still waiting\xE2\x80\xA6")
+                             : tr("Wings DL is slow to answer. Still waiting\xE2\x80\xA6"),
                          ui::kGutter, kListTop + 3.0f * kPitch + 40.0f, 24.0f, ui::color::text2);
             return;
         }
@@ -1783,7 +1783,7 @@ void FilesScreen::draw_ops_panel(Frame &frame) const
             else if (files::op_can_cancel(op) && !op.cancel_requested)
                 detail = tr("Square: Cancel  \xC2\xB7  Triangle: Open the destination");
             else if (!op.cancelable)
-                detail = tr("Pegasus DL cannot stop this operation  \xC2\xB7  Triangle: Open the destination");
+                detail = tr("Wings DL cannot stop this operation  \xC2\xB7  Triangle: Open the destination");
         }
         else if (lit)
         {
@@ -1795,7 +1795,7 @@ void FilesScreen::draw_ops_panel(Frame &frame) const
     }
     list.pop_clip();
     if (!rows.empty())
-        ui::text(list, type.regular, tr("Finished operations are those Pegasus DL listed since it started (last 10)."),
+        ui::text(list, type.regular, tr("Finished operations are those Wings DL listed since it started (last 10)."),
                  r.x + 52.0f, r.y + r.h - 28.0f, 18.0f, ui::color::text3);
 
     // Stop it? The safe answer has the focus; Square again stops it.

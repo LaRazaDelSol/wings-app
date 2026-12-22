@@ -36,7 +36,8 @@ inline constexpr const char *kWingsHelperElf = "/app0/assets/helper/wings-helper
 inline constexpr int kWingsHelperProbeMs = 500;   // one status read
 inline constexpr int kWingsHelperStartPollMs = 250; // after a send: a status read this often...
 inline constexpr int kWingsHelperStartPolls = 40;   // ...for ten seconds
-inline constexpr int kWingsHelperSendTries = 3;     // the loader refusing a send: tries, one second apart
+inline constexpr int kWingsHelperSendTries = 3;     // the loader refusing a send: tries, one second apart (other
+                                                    // send failures are not repeated)
 
 enum class WingsHelperPhase : std::uint8_t
 {

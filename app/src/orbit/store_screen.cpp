@@ -1372,7 +1372,7 @@ void StoreScreen::activate_ref(const LinkRef &ref, Feedback &feedback)
     case LinkRoute::blocked:
         pending_ = Pending::notice;
         confirm_.notice(tr("Not supported"),
-                        tr("{provider} is not supported by Pegasus DL, so this link cannot be "
+                        tr("{provider} is not supported by Wings DL, so this link cannot be "
                            "downloaded from the console.",
                            {{"provider", link.provider.empty() ? std::string(tr("This provider"))
                                                                : link.provider}}));
@@ -1380,7 +1380,7 @@ void StoreScreen::activate_ref(const LinkRef &ref, Feedback &feedback)
     case LinkRoute::native_pkg:
         pending_ = Pending::native_confirm;
         confirm_.open(tr("Send to PS5 Downloads?"),
-                      tr("{title} is a .pkg file. Wings asks Pegasus DL to hand it to the PS5's own "
+                      tr("{title} is a .pkg file. Wings asks Wings DL to hand it to the PS5's own "
                          "Downloads; you finish the install from the home screen.",
                          {{"title", title}}),
                       tr("Send"), tr("Cancel"), false);
@@ -1412,7 +1412,7 @@ void StoreScreen::activate_ref(const LinkRef &ref, Feedback &feedback)
             pending_ = Pending::browser_confirm;
             confirm_.open(
                 tr("Open the PS5 browser?"),
-                tr("Pegasus DL opens this link in the PS5 browser so you can complete the check "
+                tr("Wings DL opens this link in the PS5 browser so you can complete the check "
                    "(a captcha). Finish it there, then press the PS button and return to Wings. "
                    "The download is added to the queue by itself."),
                 tr("Open browser"), tr("Cancel"), false);
@@ -1426,7 +1426,7 @@ void StoreScreen::activate_ref(const LinkRef &ref, Feedback &feedback)
     case LinkRoute::browser_only:
         pending_ = Pending::browser_confirm;
         confirm_.open(tr("Open in the PS5 browser?"),
-                      tr("{provider} cannot be downloaded by Pegasus DL. The link opens in the PS5 "
+                      tr("{provider} cannot be downloaded by Wings DL. The link opens in the PS5 "
                          "browser and you download it there yourself.",
                          {{"provider", link.provider.empty() ? link.host : link.provider}}),
                       tr("Open browser"), tr("Cancel"), false);
@@ -2601,7 +2601,7 @@ void StoreScreen::draw_grid(Frame &frame, bool focused) const
         ui::text(list, type.light, tr("No packages yet"), card.x + 48.0f, card.y + 86.0f, 40.0f,
                  ui::color::text);
         ui::paragraph(list, type.regular,
-                      tr("Packages come from the sources you add to Pegasus DL. Open the Sources "
+                      tr("Packages come from the sources you add to Wings DL. Open the Sources "
                          "tab to add one, or to pick from the suggested list."),
                       card.x + 48.0f, card.y + 134.0f, 24.0f, card.w - 96.0f, 34.0f,
                       ui::color::text2, 2);
@@ -2771,7 +2771,7 @@ void StoreScreen::draw_panel(hui::gfx::DrawList &list) const
         if (link_prefs_.firmware.empty())
             note = tr("Runs on my firmware needs your firmware: Settings > Wings > Downloads.");
         else if (!installed_index_.known)
-            note = tr("Installed status needs Pegasus DL's game list, which has not loaded yet.");
+            note = tr("Installed status needs Wings DL's game list, which has not loaded yet.");
         else if (!facts_ready_ && (state_.runs_on_my_fw || !state_.region.empty()))
             note = tr("Still reading the links: the list fills in as they are read.");
     }
@@ -3272,7 +3272,7 @@ void StoreScreen::draw(Frame &frame, bool focused) const
     }
     else if (ctx_.store.link_action().busy)
     {
-        const std::string text = std::string(tr("Asking Pegasus DL\xE2\x80\xA6")) + "  (" + tr("Circle: stop") + ")";
+        const std::string text = std::string(tr("Asking Wings DL\xE2\x80\xA6")) + "  (" + tr("Circle: stop") + ")";
         draw_busy(ctx_, overlay, text.c_str());
     }
     // The const draw path of the panels needs a mutable frame: it is one.

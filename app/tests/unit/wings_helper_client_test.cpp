@@ -115,7 +115,18 @@ TEST_F(HelperRig, ALoaderThatRefusesIsTriedAFewTimesThenSaysWhy)
     std::string why;
     EXPECT_FALSE(client_.ensure_running(&s, &why));
     EXPECT_EQ(fake_.sent.size(), static_cast<std::size_t>(kWingsHelperSendTries));
-    EXPECT_EQ(why, "Connection refused");
+    EXPECT_EQ(why, kLoaderRefused);
+}
+
+TEST_F(HelperRig, ASendThatBrokeAfterConnectingIsNotRepeated)
+{
+    // Part of the ELF may have reached the loader: sending it again at once is the contention to avoid.
+    fake_.send_error = "the loader stopped accepting data";
+    WingsHelperStatus s;
+    std::string why;
+    EXPECT_FALSE(client_.ensure_running(&s, &why));
+    EXPECT_EQ(fake_.sent.size(), 1u);
+    EXPECT_EQ(why, "the loader stopped accepting data");
 }
 
 TEST_F(HelperRig, AnOlderHelperIsStoppedAndReplaced)

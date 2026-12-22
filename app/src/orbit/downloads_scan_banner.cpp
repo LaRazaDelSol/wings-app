@@ -21,8 +21,8 @@ std::string scan_banner_text(const ScanBanner &banner)
     switch (banner.phase)
     {
     case ScanPhase::deferred:
-        return tr("Asked ShadowMount to find your new game. It waits while Wings is open. Close Wings "
-                  "to finish.");
+        return tr("Asked ShadowMount to find your new game. This version waits while Wings is open. "
+                  "Close Wings to finish.");
     case ScanPhase::scanning:
         return tr("ShadowMount is scanning now.");
     case ScanPhase::registered:
@@ -33,10 +33,11 @@ std::string scan_banner_text(const ScanBanner &banner)
         return tr("Registered: {title}", {{"title", names}});
     }
     case ScanPhase::unreachable:
-        return tr("ShadowMount's API was not found. Close Wings and ShadowMount will find the game on "
-                  "its next scan.");
+        return tr("ShadowMount's API was not found. ShadowMount will find the game on its next scan "
+                  "(check /data/shadowmount/config.ini [api]).");
     case ScanPhase::timed_out:
-        return tr("ShadowMount has not listed the game yet. Close Wings and it will finish.");
+        return tr("ShadowMount has not listed the game yet. ShadowMount 1.7beta10+ keeps scanning in "
+                  "the background; close Wings if using an older version.");
     default:
         return {};
     }

@@ -7,6 +7,7 @@
 #include "orbit/screens.hpp"
 
 #include "orbit/i18n.hpp"
+#include "orbit/native_backend.hpp"
 #include "orbit/pegasus_manager.hpp"
 #include "orbit/pegasus_version.hpp"
 #include "orbit/theme.hpp"
@@ -29,7 +30,7 @@ void SettingsScreen::build_pegasus_manager(std::vector<Row> &out, std::vector<Ac
     {
         Row row;
         if (first)
-            row.section = tr("Pegasus DL on this console");
+            row.section = tr("Wings DL on this console");
         first = false;
         row.accent = theme::accent_network;
         row.title = std::move(title);
@@ -52,12 +53,21 @@ void SettingsScreen::build_pegasus_manager(std::vector<Row> &out, std::vector<Ac
 
     if (!pm.attached)
     {
-        add(tr("Pegasus DL on this console"), tr("Not available in this build"), "-", Act::none, true);
+        add(tr("Wings DL on this console"), tr("Not available in this build"), "-", Act::none, true);
         return;
     }
 
-    add(tr("Running version"), tr("What the Pegasus DL on this console reports"),
+    add(tr("Running version"), tr("What the Wings DL on this console reports"),
         running ? (version.empty() ? std::string(tr("Running")) : version) : std::string(tr("Not running")));
+
+    // The package carries its own backend (wings-backend.elf, started by Wings itself): nothing to
+    // fetch from GitHub, no start-up choice. The Pegasus DL release tools below are for builds without it.
+    if (native_backend_bundled())
+    {
+        add(tr("Backend"), tr("Built into Wings and started with it; updated together with Wings"),
+            tr("Built in"));
+        return;
+    }
 
     std::string latest_detail;
     std::string latest_right;
@@ -88,7 +98,7 @@ void SettingsScreen::build_pegasus_manager(std::vector<Row> &out, std::vector<Ac
         const char *mode_text = prefs_.pegasus_start == PegasusStartMode::autoload ? tr("Auto-load")
                                 : prefs_.pegasus_start == PegasusStartMode::manual ? tr("I load it myself")
                                                                                    : tr("Ask");
-        add(tr("Pegasus DL start-up"),
+        add(tr("Wings DL start-up"),
             tr("Ask: offer to load it. Auto-load: once per launch, only when it is not running, from the "
                "verified download. Wings never starts it while it answers."),
             mode_text, Act::pegasus_startup);
@@ -132,7 +142,7 @@ void SettingsScreen::build_pegasus_manager(std::vector<Row> &out, std::vector<Ac
         add(tr("Downloaded and verified"), pm.path, pm.latest.tag);
         add(tr("What to do next"),
             tr("Wings sends it to the payload loader on this console from the waiting screen, only when you "
-               "choose that and Pegasus DL is not running."),
+               "choose that and Wings DL is not running."),
             "-");
     }
     if (!pm.message.empty())

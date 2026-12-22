@@ -210,7 +210,7 @@ Connection connect(std::shared_ptr<http::Transport> transport, const ConnectOpti
     {
         c.compat = Compat::unreachable;
         c.error = h.error;
-        c.message = "Pegasus is not reachable: " + h.error.message;
+        c.message = "Wings DL is not reachable: " + h.error.message;
         c.caps.notes.push_back("health: " + h.error.message);
         return c;
     }
@@ -232,7 +232,8 @@ Connection connect(std::shared_ptr<http::Transport> transport, const ConnectOpti
         c.caps.notes.push_back("version: " + c.message);
         return c;
     }
-    c.compat = minor == 11 ? Compat::tested : Compat::untestedMinor;
+    // The bundled native backend implements the 1.11 contract itself, whatever its own version.
+    c.compat = (minor == 11 || h.value.backend == "wings") ? Compat::tested : Compat::untestedMinor;
     c.adapter = "pegasus-v1";
     c.api = std::make_unique<PegasusV1>(transport);
     c.caps = probeCapabilities(*c.api, c.health, options);

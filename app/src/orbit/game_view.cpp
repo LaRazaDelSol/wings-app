@@ -866,9 +866,9 @@ PartsPlan plan_parts(const GameView &view, int mirror, const StartedLinks &start
     plan.title = trn(n, "Download {count} part from {host}?", "Download {count} parts from {host}?",
                      {{"host", plan.host}});
     std::string message = trn(n,
-                              "Wings asks Pegasus DL to queue {count} part from {host}, in catalogue order, "
+                              "Wings DL queues {count} part from {host}, in catalogue order, "
                               "as if you chose it yourself.",
-                              "Wings asks Pegasus DL to queue {count} parts from {host}, one after another "
+                              "Wings DL queues {count} parts from {host}, one after another "
                               "in catalogue order, as if you chose each one yourself.",
                               {{"host", plan.host}});
     if (plan.skipped > 0)

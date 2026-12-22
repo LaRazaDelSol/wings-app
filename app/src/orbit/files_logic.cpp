@@ -452,7 +452,7 @@ std::vector<FileOp> OpsTracker::take(const std::vector<FileOp> &ops, double now)
         if (!listed[i] && ops_[i].active())
         {
             ops_[i].op.status = "gone";
-            ops_[i].op.error = tr("No longer listed by Pegasus DL");
+            ops_[i].op.error = tr("No longer listed by Wings DL");
             ops_[i].finished_at = now;
             finished_now.push_back(ops_[i].op);
         }

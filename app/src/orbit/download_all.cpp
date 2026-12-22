@@ -292,8 +292,8 @@ std::string DownloadAll::report_message() const
                {{"n", std::to_string(done)}, {"total", std::to_string(total)}}));
     else if (end == End::stopped)
         add(trn(kStopAfterFailedParts,
-                "Pegasus seems stuck: {count} part in a row did not queue, so the rest was not tried.",
-                "Pegasus seems stuck: {count} parts in a row did not queue, so the rest was not tried."));
+                "Wings DL seems stuck: {count} part in a row did not queue, so the rest was not tried.",
+                "Wings DL seems stuck: {count} parts in a row did not queue, so the rest was not tried."));
     if (failed.size() == 1)
     {
         add(tr("Part {n} did not queue: {why}.", {{"n", std::to_string(failed[0].number)}, {"why", failed[0].why}}));

@@ -546,7 +546,7 @@ void DestinationBrowser::draw(Context &ctx, Frame &frame) const
     if (loading_)
     {
         const std::string slow = now_seconds() - request_started_ > 4.0
-                                     ? std::string(tr("Pegasus DL is slow to answer. Still waiting\xE2\x80\xA6"))
+                                     ? std::string(tr("Wings DL is slow to answer. Still waiting\xE2\x80\xA6"))
                                      : std::string(tr("Loading\xE2\x80\xA6"));
         ui::text_fit(list, type.regular, slow, bx + bw, r.y + 72.0f, 20.0f, 600.0f, ui::color::text3,
                      ui::Align::right);

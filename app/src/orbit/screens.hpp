@@ -1295,7 +1295,7 @@ class SettingsScreen final : public ListScreen
     std::string subtitle() const override
     {
         return group_ == Group::wings ? tr("Wings: kept on this console by Wings only")
-                                      : tr("Pegasus DL: applies to Pegasus DL on this console");
+                                      : tr("Wings DL: applies to Wings DL on this console");
     }
     std::vector<Row> rows() const override;
     bool needs_pegasus() const override

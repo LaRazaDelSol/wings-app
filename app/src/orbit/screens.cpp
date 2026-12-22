@@ -6,6 +6,7 @@
 // Orbit Store's (GPL-3.0-or-later); the screens themselves are new.
 
 #include "orbit/screens.hpp"
+#include "orbit/native_backend.hpp"
 
 #include "orbit/busy_cancel.hpp"
 #include "orbit/diagnostics.hpp"
@@ -230,11 +231,11 @@ namespace
 std::string debrid_detail(const DebridView &d, bool known)
 {
     if (!known)
-        return tr("Waiting for Pegasus DL");
+        return tr("Waiting for Wings DL");
     if (!d.configured)
-        return tr("No token set. Press Select to add one. The token is stored by Pegasus DL.");
+        return tr("No token set. Press Select to add one. The token is stored by Wings DL.");
     if (!d.valid)
-        return d.error.empty() ? std::string(tr("Pegasus DL did not accept the token. Press Select to replace it or check it again."))
+        return d.error.empty() ? std::string(tr("Wings DL did not accept the token. Press Select to replace it or check it again."))
                                : d.error;
     std::string text = d.account_type.empty() ? std::string(tr("Account ready")) : d.account_type;
     if (d.premium)
@@ -307,12 +308,12 @@ std::vector<ListScreen::Row> SettingsScreen::build(std::vector<Act> *acts) const
         Row row;
         const bool wings = group_ == Group::wings;
         row.title = tr("Settings group");
-        row.detail = wings ? tr("Kept on this console by Wings only. Nothing here changes Pegasus DL. "
-                                "Left or Right shows the Pegasus DL group.")
-                           : tr("These change Pegasus DL itself, on this console. "
+        row.detail = wings ? tr("Kept on this console by Wings only. Nothing here changes Wings DL. "
+                                "Left or Right shows the Wings DL group.")
+                           : tr("These change Wings DL itself, on this console. "
                                 "Left or Right shows the Wings group.");
-        row.right = wings ? std::string(tr("Wings")) : std::string(tr("Pegasus DL"));
-        row.segments = {tr("Wings"), tr("Pegasus DL")};
+        row.right = wings ? std::string(tr("Wings")) : std::string(tr("Wings DL"));
+        row.segments = {tr("Wings"), tr("Wings DL")};
         row.segment = wings ? 0 : 1;
         row.accent = wings ? theme::accent_group_wings : theme::accent_group_pegasus;
         out.push_back(std::move(row));
@@ -460,8 +461,8 @@ void SettingsScreen::build_wings(std::vector<Row> &out, std::vector<Act> *acts) 
     // ShadowMount only registers a new game when it scans (shadowmount_scan.hpp).
     begin("Downloads", theme::accent_downloads);
     add("After a download finishes",
-        tr("Ask ShadowMount to scan for the new game. It waits while Wings is open. Wings never closes "
-           "itself."),
+        tr("Ask ShadowMount to scan for the new game. ShadowMount 1.7beta10+ scans while Wings is open; "
+           "older versions wait until you close Wings."),
         prefs_.after_download == AfterDownload::scan ? std::string(tr("Ask ShadowMount to scan"))
                                                      : std::string(tr("Do nothing")),
         Act::after_download);
@@ -478,15 +479,21 @@ void SettingsScreen::build_wings(std::vector<Row> &out, std::vector<Act> *acts) 
         const std::string &mine = ctx_.app_label.empty() ? ctx_.app_version : ctx_.app_label;
         add("Wings", tr("This app"), mine.empty() ? std::string("-") : mine, Act::none);
     }
-    add("Pegasus DL", state.endpoint,
+    add("Wings DL", state.endpoint,
         known ? state.info.version : std::string(tr("Not connected")), Act::none);
-    add("Compatibility", tr("How well this version of Wings knows that Pegasus DL"),
+    add("Compatibility", tr("How well this version of Wings knows that Wings DL"),
         known && !state.info.compat.empty() ? state.info.compat : std::string("-"), Act::none);
+    if (native_backend_bundled())
+    {
+        add("Wings DL version check", tr("Built into this Wings package and updated together with it"),
+            std::string(tr("Built in")), Act::none);
+    }
+    else
     {
         // Link only: the version Pegasus reported, against the range Wings was tested with.
         const PegasusVersionFit fit = known ? pegasus_version_fit(state.info.version) : PegasusVersionFit::unknown;
         const std::string note = pegasus_version_note(fit);
-        add("Pegasus DL version check",
+        add("Wings DL version check",
             note.empty() ? tr("Tested with Pegasus DL {range}", {{"range", pegasus_tested_range_text()}})
                          : note + "  ·  " +
                                tr("Tested with Pegasus DL {range}", {{"range", pegasus_tested_range_text()}}),
@@ -499,7 +506,7 @@ void SettingsScreen::build_wings(std::vector<Row> &out, std::vector<Act> *acts) 
         int on = 0;
         for (const auto &feature : state.info.features)
             on += feature.second ? 1 : 0;
-        add("Capabilities", tr("What this Pegasus DL offers; Select shows the list"),
+        add("Capabilities", tr("What this Wings DL offers; Select shows the list"),
             known && !state.info.features.empty()
                 ? tr("{on} of {total} available",
                      {{"on", std::to_string(on)},
@@ -507,7 +514,7 @@ void SettingsScreen::build_wings(std::vector<Row> &out, std::vector<Act> *acts) 
                 : std::string("-"),
             Act::capabilities);
     }
-    add("Backend adapter", tr("Which code talks to Pegasus"),
+    add("Backend adapter", tr("Which code talks to Wings DL"),
         state.have_info && !state.info.adapter.empty() ? state.info.adapter : std::string("-"),
         Act::none);
     if (known && !state.info.notes.empty())
@@ -521,7 +528,7 @@ void SettingsScreen::build_wings(std::vector<Row> &out, std::vector<Act> *acts) 
 void SettingsScreen::build_pegasus(std::vector<Row> &out, std::vector<Act> *acts) const
 {
     const Snapshot &state = ctx_.store.state();
-    const std::string read_only = tr("Pegasus DL runtime (read-only)");
+    const std::string read_only = tr("Wings DL runtime (read-only)");
     std::string section;
     int accent = theme::accent_none;
     const auto begin = [&](const char *name, int accent_id)
@@ -547,11 +554,11 @@ void SettingsScreen::build_pegasus(std::vector<Row> &out, std::vector<Act> *acts
     if (!state.have_settings)
     {
         begin("Downloads", theme::accent_downloads);
-        add("Download folder and connections", tr("Shown once Pegasus DL answers"), "-");
+        add("Download folder and connections", tr("Shown once Wings DL answers"), "-");
         begin("Accounts", theme::accent_accounts);
-        add("Real-Debrid and TorBox accounts", tr("Shown once Pegasus DL answers"), "-");
+        add("Real-Debrid and TorBox accounts", tr("Shown once Wings DL answers"), "-");
         begin("DNS and providers", theme::accent_network);
-        add("DNS helper and providers", tr("Shown once Pegasus DL answers"), "-");
+        add("DNS helper and providers", tr("Shown once Wings DL answers"), "-");
         build_pegasus_manager(out, acts);
         return;
     }
@@ -566,7 +573,7 @@ void SettingsScreen::build_pegasus(std::vector<Row> &out, std::vector<Act> *acts
         add("Download folder", detail, tr("Change"), Act::folder);
     }
     add("Download connections",
-        tr("Parallel connections Pegasus DL opens for each download (1 to 64)"),
+        tr("Parallel connections Wings DL opens for each download (1 to 64)"),
         std::to_string(s.connections), Act::connections);
     add("Auto-reconnect dropped downloads",
         tr("When a download loses its connection, Wings retries it by itself (3 tries without progress)"),
@@ -582,12 +589,12 @@ void SettingsScreen::build_pegasus(std::vector<Row> &out, std::vector<Act> *acts
     std::string dns = s.dns_helper_running ? std::string(tr("Running")) : std::string(tr("Stopped"));
     std::string dns_detail;
     if (!s.dns_present)
-        dns_detail = tr("Pegasus DL did not report a DNS helper");
+        dns_detail = tr("Wings DL did not report a DNS helper");
     else
     {
         dns_detail = s.dns_available ? tr("Available") : tr("Not available");
         if (s.dns_managed)
-            dns_detail += "  \xC2\xB7  " + std::string(tr("managed by Pegasus DL"));
+            dns_detail += "  \xC2\xB7  " + std::string(tr("managed by Wings DL"));
         if (!s.dns_primary.empty())
             dns_detail += "  \xC2\xB7  " + tr("recommended DNS {address}", {{"address", s.dns_primary}});
         if (!s.dns_error.empty())
@@ -600,20 +607,20 @@ void SettingsScreen::build_pegasus(std::vector<Row> &out, std::vector<Act> *acts
         for (const std::string &name : s.providers)
             names += (names.empty() ? "" : ", ") + name;
         add("Provider resolvers",
-            names.empty() ? std::string(tr("Pegasus DL did not list any"))
+            names.empty() ? std::string(tr("Wings DL did not list any"))
                           : names + "  \xC2\xB7  " +
-                                tr("fixed by Pegasus DL; Wings cannot change them"),
+                                tr("fixed by Wings DL; Wings cannot change them"),
             trn(static_cast<long>(s.providers.size()), "{count} provider", "{count} providers"),
             Act::providers, read_only);
     }
     build_pegasus_manager(out, acts);
     // The runtime: shown for information. Pegasus DL offers no way to change these.
     begin("Runtime (read-only)", theme::accent_runtime);
-    const std::string fixed = tr("Set by Pegasus DL; Wings cannot change this");
+    const std::string fixed = tr("Set by Wings DL; Wings cannot change this");
     const auto yes_no = [](bool value)
     { return value ? std::string(tr("Yes")) : std::string(tr("No")); };
     const bool known = state.online() && state.have_info;
-    add("Pegasus version", fixed, known ? state.info.version : std::string("-"), Act::none);
+    add("Wings DL version", fixed, known ? state.info.version : std::string("-"), Act::none);
     add("Download only", fixed, yes_no(s.download_only), Act::none);
     add("Native .pkg handoff", fixed,
         known ? yes_no(state.info.native_pkg_handoff) : std::string("-"), Act::none);
@@ -632,7 +639,7 @@ void SettingsScreen::send(const SettingsPatch &patch, const std::string &done_te
             if (!r.ok())
             {
                 pending_ = Pending::notice;
-                confirm_.notice(tr("Pegasus DL did not accept that"), r.error);
+                confirm_.notice(tr("Wings DL did not accept that"), r.error);
                 return;
             }
             ctx_.store.apply_settings(r.value);
@@ -684,7 +691,7 @@ void SettingsScreen::open_token_menu(bool torbox)
         tr("Type it with the on-screen keyboard; it is shown as dots"), true);
     add("refresh", "Check the token again", tr("Ask the service whether it is still valid"),
         view.configured);
-    add("clear", "Remove the token", tr("Pegasus DL forgets the account"), view.configured);
+    add("clear", "Remove the token", tr("Wings DL forgets the account"), view.configured);
     if (torbox)
         add("open-site", "Open TorBox website", tr("See what TorBox is preparing for you, in the PS5 browser"), true);
     list_for_ = ListFor::token_menu;
@@ -754,7 +761,7 @@ void SettingsScreen::on_confirm(int row, Feedback &feedback, Intent &intent)
         if (items.empty())
             break;
         list_for_ = ListFor::capabilities;
-        list_.open(tr("What Pegasus DL offers"),
+        list_.open(tr("What Wings DL offers"),
                    state.info.version + "  \xC2\xB7  " + state.info.compat + "  \xC2\xB7  " +
                        state.info.adapter,
                    std::move(items), ListDialog::Mode::single);
@@ -997,7 +1004,7 @@ void SettingsScreen::on_confirm(int row, Feedback &feedback, Intent &intent)
                 if (!r.ok())
                 {
                     pending_ = Pending::notice;
-                    confirm_.notice(tr("Pegasus DL did not answer"), r.error);
+                    confirm_.notice(tr("Wings DL did not answer"), r.error);
                     return;
                 }
                 ctx_.store.apply_settings(r.value);
@@ -1018,7 +1025,7 @@ void SettingsScreen::on_confirm(int row, Feedback &feedback, Intent &intent)
             break;
         list_for_ = ListFor::providers;
         list_.open(tr("Provider resolvers"),
-                   tr("Links from these hosts are resolved by Pegasus DL itself. Wings cannot change this list."),
+                   tr("Links from these hosts are resolved by Wings DL itself. Wings cannot change this list."),
                    std::move(items), ListDialog::Mode::single);
         feedback.play(hui::audio::Cue::modal_open);
         break;
@@ -1044,7 +1051,7 @@ void SettingsScreen::open_choice(ListFor which, const char *title, const char *c
         items.push_back(std::move(item));
     }
     list_for_ = which;
-    list_.open(tr(title), tr("Kept by Wings on this console. Pegasus DL is not asked."),
+    list_.open(tr(title), tr("Kept by Wings on this console. Wings DL is not asked."),
                std::move(items), ListDialog::Mode::single);
 }
 
@@ -1310,7 +1317,7 @@ Intent SettingsScreen::update(const InputFrame &input, float dt, Feedback &feedb
             {
                 pending_ = Pending::clear_token;
                 confirm_.open(tr("Remove the {service} token?", {{"service", name}}),
-                              tr("Pegasus DL forgets the account. Links that need {service} go back "
+                              tr("Wings DL forgets the account. Links that need {service} go back "
                                  "to the other download routes. You can add the token again.",
                                  {{"service", name}}),
                               tr("Remove"), tr("Keep it"), true);
@@ -1353,7 +1360,7 @@ void SettingsScreen::draw(Frame &frame, bool focused) const
     ListScreen::draw(frame, focused && !modal());
     Context &ctx = ctx_;
     if (ctx_.store.lane_state(Store::lane_admin).busy)
-        draw_busy(ctx_, frame.overlay, with_stop_hint(tr("Asking Pegasus DL\xE2\x80\xA6")).c_str());
+        draw_busy(ctx_, frame.overlay, with_stop_hint(tr("Asking Wings DL\xE2\x80\xA6")).c_str());
     prompt_.draw(ctx, frame);
     list_.draw(ctx, frame);
     picker_.draw(ctx, frame);

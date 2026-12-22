@@ -133,7 +133,7 @@ void DownloadsScreen::open_menu(const Job &job)
     // Only where ShadowMount's API is wired in (the console build).
     if (ctx_.after_install != nullptr && static_cast<bool>(ctx_.shadowmount.transport))
         add("scan", tr("Ask ShadowMount to scan now"),
-            tr("Looks for new games. It waits while Wings is open."));
+            tr("Looks for new games. ShadowMount 1.7beta10+ scans while Wings is open."));
     if (items.empty())
         return;
     list_for_ = ListFor::menu;
@@ -313,7 +313,7 @@ Intent DownloadsScreen::update(const InputFrame &input, float dt, Feedback &feed
                     password_job_, prompt_.text(), asked != nullptr ? asked->error + "|" + asked->detail : "",
                     static_cast<std::int64_t>(auto_passwords(auto_passwords_state_).clock_ms));
             }
-            intent.toast = tr("Password sent to Pegasus DL");
+            intent.toast = tr("Password sent to Wings DL");
             password_job_.clear();
         }
         else
@@ -373,7 +373,7 @@ Intent DownloadsScreen::update(const InputFrame &input, float dt, Feedback &feed
                  list_.chosen() < static_cast<int>(job->choices.size()))
         {
             ctx_.store.archive_choice(job->id, job->choices[static_cast<std::size_t>(list_.chosen())].index);
-            intent.toast = tr("Choice sent to Pegasus DL");
+            intent.toast = tr("Choice sent to Wings DL");
         }
     }
 
@@ -395,7 +395,7 @@ Intent DownloadsScreen::update(const InputFrame &input, float dt, Feedback &feed
             std::string message = p.file_name.empty() ? p.url : p.file_name;
             if (p.length > 0.0)
                 message += "  \xC2\xB7  " + format_bytes(p.length);
-            message += std::string("  ") + tr("Pegasus DL checked the link and it is a direct download. Add it "
+            message += std::string("  ") + tr("Wings DL checked the link and it is a direct download. Add it "
                                  "to the queue?");
             pending_ = Pending::direct_link;
             confirm_.open(tr("Add this download?"), message, tr("Add to queue"), tr("Cancel"), false);
@@ -413,7 +413,7 @@ Intent DownloadsScreen::update(const InputFrame &input, float dt, Feedback &feed
         if (!jobs.error.empty() && intent.toast.empty())
         {
             pending_ = Pending::notice;
-            confirm_.notice(tr("Pegasus DL could not do that"), jobs.error);
+            confirm_.notice(tr("Wings DL could not do that"), jobs.error);
         }
     }
 

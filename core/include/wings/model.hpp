@@ -54,6 +54,7 @@ struct Health
     bool downloadOnly = false;
     bool nativePkgHandoff = false;
     std::string version; // "1.11.0"
+    std::string backend; // "wings" for the bundled native backend; empty for Pegasus DL
 };
 
 struct DnsHelper

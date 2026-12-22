@@ -532,7 +532,7 @@ TEST(Ranking, TooNewIsLastAndPreferencesReorder)
     EXPECT_EQ(r.order, (std::vector<int>{2, 1, 3, 0}));
     EXPECT_EQ(r.too_new, 2);
     EXPECT_EQ(r.summary(" - "), "Automatic - EUR - 3 parts");
-    EXPECT_EQ(r.why, "Pegasus fetches it by itself, firmware not stated");
+    EXPECT_EQ(r.why, "Wings DL fetches it by itself, firmware not stated");
     // No firmware set: native first, then debrid.
     prefs.firmware.clear();
     r = rank_links(c, prefs);

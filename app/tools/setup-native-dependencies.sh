@@ -16,8 +16,8 @@ zlib_version="1.3.2"
 zlib_source="$zlib_directory/zlib-$zlib_version"
 zlib_archive="$zlib_directory/zlib-$zlib_version.tar.gz"
 zlib_stamp="$zlib_root/.source-version"
-sdk_url="https://github.com/ps5-payload-dev/sdk/releases/download/v0.42/ps5-payload-sdk.zip"
-sdk_hash="8cfbc7cd5811e719eb4f0c47eea668d3dc7b40bc8ab11c4a5031d40c23ec02da"
+sdk_url="https://github.com/ps5-payload-dev/sdk/releases/download/v0.50/ps5-payload-sdk.zip"
+sdk_hash="2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2"
 zlib_urls=(
     "https://github.com/madler/zlib/releases/download/v$zlib_version/zlib-$zlib_version.tar.gz"
     "https://zlib.net/fossils/zlib-$zlib_version.tar.gz"
@@ -47,13 +47,19 @@ ranlib=$(command -v llvm-ranlib-18 || command -v llvm-ranlib || command -v ranli
 }
 
 mkdir -p "$cache"
-if ! $skip_sdk && [[ ! -x "$sdk/bin/prospero-lld" ]]; then
+# The stamp records which pinned archive the cached SDK came from, so changing the pin replaces an
+# older cache instead of building against it.
+sdk_stamp="$sdk/.archive-sha256"
+if ! $skip_sdk && [[ ! -x "$sdk/bin/prospero-lld" || ! -f $sdk_stamp || $(<"$sdk_stamp") != "$sdk_hash" ]]; then
+    echo "==> [deps] Installing the pinned PS5 payload SDK" >&2
     archive="$cache/ps5-payload-sdk.zip"
     temporary="$archive.download"
     wget -q "$sdk_url" -O "$temporary"
     printf '%s  %s\n' "$sdk_hash" "$temporary" | sha256sum --check --strict
     mv "$temporary" "$archive"
+    rm -rf -- "$sdk"
     unzip -q -o "$archive" -d "$cache"
+    printf '%s\n' "$sdk_hash" >"$sdk_stamp"
 fi
 if ! $skip_sdk && [[ ! -x "$sdk/bin/prospero-lld" || ! -d "$sdk/target/include" ]]; then
     echo "the pinned PS5 payload SDK is incomplete" >&2

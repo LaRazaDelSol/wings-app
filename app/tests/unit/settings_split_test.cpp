@@ -176,7 +176,7 @@ TEST(SettingsSplit, EveryPegasusControlIsLabelledAndTheRuntimeBlockIsReadOnly)
     // Read-only rows: no control (outlined), under the "Runtime (read-only)" header, Select does nothing.
     const int writes = r.backend.settings_writes();
     const int reads = r.backend.settings_reads();
-    for (const char *title : {"Pegasus version", "Download only", "Native .pkg handoff", "Range resume",
+    for (const char *title : {"Wings DL version", "Download only", "Native .pkg handoff", "Range resume",
                               "Queue survives restarts"})
     {
         const int row = r.row_of(title);
@@ -286,7 +286,7 @@ TEST(SettingsSplit, TheWingsGroupNeverCallsPegasusAndWorksOffline)
     r.work();
     EXPECT_EQ(r.screen().local_prefs().popularity_url, "https://example.test/pop.json");
     // About rows stay readable offline.
-    EXPECT_EQ(r.right_of("Pegasus DL"), "Not connected");
+    EXPECT_EQ(r.right_of("Wings DL"), "Not connected");
     // Nothing above reached the adapter.
     EXPECT_EQ(r.backend.settings_writes(), writes);
     EXPECT_EQ(r.backend.settings_reads(), reads);

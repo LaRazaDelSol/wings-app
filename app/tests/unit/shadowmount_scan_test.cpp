@@ -142,6 +142,26 @@ TEST(ShadowMountConfig, GarbageKeepsTheDefaultsAndABadPortMeansNoApi)
     EXPECT_FALSE(parse_shadowmount_config("api_port=70000\n").enabled);
 }
 
+TEST(ShadowMountConfig, ParsesV2ConfigIniApiSection)
+{
+    const ShadowMountConfig config = parse_shadowmount_config(
+        "[config]\nversion = 2\n\n[api]\nenabled = on\nbind_address = 0.0.0.0\nport = 12345\n");
+    EXPECT_TRUE(config.enabled);
+    EXPECT_EQ(config.port, 12345);
+}
+
+TEST(ShadowMountConfig, V2ApiSectionRespectsEnabledAndIgnoresOtherSections)
+{
+    const ShadowMountConfig off = parse_shadowmount_config(
+        "[config]\nversion = 2\n[other]\nenabled = on\nport = 9999\n[api]\nenabled = off\nport = 10101\n");
+    EXPECT_FALSE(off.enabled);
+    const ShadowMountConfig on = parse_shadowmount_config(
+        "[other]\nenabled = off\nport = 9999\n[API]\nEnabled = ON\nPort = 11111\n");
+    EXPECT_TRUE(on.enabled);
+    EXPECT_EQ(on.port, 11111);
+    EXPECT_FALSE(parse_shadowmount_config("[api]\nenabled = on\nport = bad\n").enabled);
+}
+
 // ---- replies ----
 
 TEST(ShadowMountReplies, ScanReasonsAreCarriedThrough)
@@ -265,7 +285,8 @@ TEST(AfterInstall, AScanThatIsDeferredAsksToCloseWings)
     EXPECT_TRUE(after.banner().offers_close());
     EXPECT_EQ(after.banner().reason, "game_active");
     EXPECT_EQ(scan_banner_text(after.banner()),
-              "Asked ShadowMount to find your new game. It waits while Wings is open. Close Wings to finish.");
+              "Asked ShadowMount to find your new game. This version waits while Wings is open. Close Wings "
+              "to finish.");
     // A deferred scan is not polled for games.
     after.update(30.0, {make_job("a", "completed")}, true);
     EXPECT_EQ(api.transport.count("/api/v1/games"), 0);
@@ -320,8 +341,8 @@ TEST(AfterInstall, AnUnreachableApiGivesTheCalmLine)
     EXPECT_EQ(after.banner().phase, ScanPhase::unreachable);
     EXPECT_TRUE(after.banner().offers_close());
     EXPECT_EQ(scan_banner_text(after.banner()),
-              "ShadowMount's API was not found. Close Wings and ShadowMount will find the game on its next "
-              "scan.");
+              "ShadowMount's API was not found. ShadowMount will find the game on its next scan "
+              "(check /data/shadowmount/config.ini [api]).");
     EXPECT_EQ(api.transport.count("/api/v1/scan"), 0); // the probe failed first
 }
 

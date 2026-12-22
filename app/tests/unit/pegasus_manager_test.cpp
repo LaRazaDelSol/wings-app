@@ -202,9 +202,17 @@ class FakeDocs final : public DocFetcher
     DocResult get(const std::string &url, std::size_t) override
     {
         urls.push_back(url);
+        if (url == kPegasusPinnedReleaseUrl && !pinned_body.empty())
+        {
+            DocResult r;
+            r.status = 200;
+            r.body = pinned_body;
+            return r;
+        }
         return result;
     }
     DocResult result;
+    std::string pinned_body;
     std::vector<std::string> urls;
 };
 
@@ -421,6 +429,27 @@ TEST(PegasusManager, SendIsRefusedWithoutADownloadOrWhilePegasusAnswers)
     ASSERT_TRUE(rig.manager.download_latest());
     rig.manager.wait_idle();
     EXPECT_FALSE(rig.manager.send_to_loader(true)); // Pegasus answers: nothing to send
+}
+
+TEST(PegasusManager, FallsBackToPinnedReleaseWhenPageOneHasOnlyNativeTags)
+{
+    Rig rig;
+    rig.attach(R"([{"tag_name":"native-v2.0.5","published_at":"2026-10-26T00:00:00Z","draft":false,"prerelease":false,"assets":[{"name":"PPSA99998.ffpfsc","size":12345}]}])");
+    const std::string hex = sha256_hex(rig.elf);
+    rig.docs.pinned_body =
+        "{\"tag_name\":\"v1.11.0\",\"published_at\":\"2026-10-09T00:00:00Z\",\"draft\":false,"
+        "\"prerelease\":false,\"assets\":[{\"name\":\"pegasus_dl.elf\",\"size\":" +
+        std::to_string(rig.elf.size()) + ",\"digest\":\"sha256:" + hex +
+        "\",\"browser_download_url\":\"https://github.com/pegasus-ps5/pegasus-dl/releases/download/v1.11.0/pegasus_dl.elf\"}]}";
+    ASSERT_TRUE(rig.manager.check_now());
+    rig.manager.wait_idle();
+    const PegasusStatus st = rig.manager.status();
+    ASSERT_TRUE(st.have_latest) << st.check_error;
+    EXPECT_EQ(st.latest.tag, "v1.11.0");
+    EXPECT_TRUE(st.latest.downloadable);
+    ASSERT_EQ(rig.docs.urls.size(), 2u);
+    EXPECT_EQ(rig.docs.urls[0], kPegasusReleasesUrl);
+    EXPECT_EQ(rig.docs.urls[1], kPegasusPinnedReleaseUrl);
 }
 
 // ---- hand-off ----
